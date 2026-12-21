@@ -1,0 +1,21 @@
+name: Hitter tool grading tests
+on:
+  push:
+    paths: ['hitter_tool_grading/**', 'Grading_Statcast.ipynb', '.github/workflows/hitter-tool-grading.yml']
+  pull_request:
+    paths: ['hitter_tool_grading/**', 'Grading_Statcast.ipynb', '.github/workflows/hitter-tool-grading.yml']
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: hitter_tool_grading/requirements.txt
+      - run: python -m pip install -r hitter_tool_grading/requirements.txt
+      - run: python -m unittest discover -s hitter_tool_grading/tests -v
+      - run: python -m hitter_tool_grading --demo --bootstrap-draws 20 --out /tmp/htg-ci-demo

@@ -1,0 +1,16 @@
+hitter_tool_grading_outputs/
+hitter_tool_grading/__pycache__/
+hitter_tool_grading/tests/__pycache__/
+hitter_tool_grading/.ipynb_checkpoints/
+
+/data/statcast*
+/data/sprint*
+/data/htg_inputs/
+/data/htg_acquisition_cache/
+
+/data/htg_inputs_repaired/
+
+/data/htg_inputs_refreshed/
+
+/data/htg_2027_lock/
+/data/htg_2027_inputs/
