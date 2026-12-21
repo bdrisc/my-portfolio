@@ -165,3 +165,13 @@ python -m hitter_tool_grading.refresh
 ```
 
 Run the probe first and review its output. The full run downloads every scheduled regular-season date in 2025–2026, with resumable checksum-verified daily cache files, and copies 2024 and Sprint Speed unchanged to `data/htg_inputs_refreshed/`. This is a separate research snapshot, not automatic approval to use the refreshed data as the production source. Review `refresh_manifest.json` and `refresh_daily_audit.json` before modeling. The plane harmonization itself is not implemented by this command.
+
+### Measurement-plane diagnostic
+
+After a successful full refresh, run:
+
+```bash
+python -m hitter_tool_grading.plane
+```
+
+The command verifies the refreshed manifest and original input checksums and lists changes in matched batter IDs, descriptions and measured exit velocity. For 2026 only, it estimates front-of-plate coordinates by applying constant-acceleration displacement between the documented middle and front planes (8.5 and 17 inches from the rear tip). It uses velocity at y=50 ft and the six motion fields, rejects invalid trajectory solutions or displacements over 0.5 ft, and leaves 2024 and 2025 coordinates unchanged. All comparisons use identical eligible samples per tool; chase uses the intersection of all outside-zone definitions. It compares native, frozen 2024 league bounds, and estimated front-plane coordinates with frozen league bounds. It reports excluded rows and zone membership differences, signed bias, calibration and probability metrics. It does not modify the inputs or automatically promote a revised grading model. Constant-acceleration reconstruction is an estimate, not an independent verification of historical plate coordinates. See [Savant CSV definitions](https://baseballsavant.mlb.com/csv-docs) and [Statcast event tracking definitions](https://developer.sportradar.com/baseball/page/mlb-statcast-event-tracking-metrics).
