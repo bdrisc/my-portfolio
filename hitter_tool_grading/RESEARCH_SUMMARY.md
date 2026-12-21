@@ -72,11 +72,11 @@ The [Aaron Judge report](examples/aaron_judge_2026.html) includes actual opportu
 
 ## Remaining work and release criteria
 
-- Freeze this candidate and its geometry, reference, features, eligibility, prior and architecture using the [predeclared 2027 prospective protocol](PROSPECTIVE_2027.md). Reassess calibration, matched-pitch probability gains, player persistence and flagged 3–0/sparse-pitch strata on the full unseen 2027 season.
+- The candidate, geometry, reference, features, eligibility, prior and architecture were frozen on December 21, 2026 using the [predeclared 2027 prospective protocol](PROSPECTIVE_2027.md). The historical replay passed. Reassess calibration, matched-pitch probability gains, player persistence and flagged 3–0/sparse-pitch strata on the full unseen 2027 season.
 - Independent scouting-grade benchmarking is intentionally outside the project scope; statistical validation does not establish equivalence with evaluator grades.
 - The attack and modeled swing/take utility research is supplemental: it uses a fixed count-state outcome proxy and observational action contrasts, not causal counterfactual values. The primary chase grade remains narrower.
 - Running speed is not fielding or baserunning skill. Defense, arm, overall grades and future projections are outside scope.
 
 ## Reproducibility
 
-See the [technical README](README.md) for acquisition, measurement diagnostics, benchmarking and consolidated candidate commands. The [notebook](../Grading_Statcast.ipynb) reads the consolidated run, verifies output checksums, and displays the diagnostics and selected player profiles without refitting or silently falling back to synthetic data. Run ID: `candidate_20261221T222521_379625Z`. The sample report is the verified output from that run.
+See the [technical workflow](TECHNICAL_WORKFLOW.md) for acquisition, measurement diagnostics, benchmarking and consolidated candidate commands. The [notebook](../Grading_Statcast.ipynb) reads the consolidated run, verifies output checksums, and displays the diagnostics and selected player profiles without refitting or silently falling back to synthetic data. Run ID: `candidate_20261221T222521_379625Z`. The sample report is the verified output from that run.
