@@ -19,7 +19,7 @@ My work focuses on combining data, video, and traditional baseball evaluation to
 
 ## Scouting and Player Evaluation
 
-* [Statcast Hitter Tool Grading — v2 experimental](hitter_tool_grading/README.md) — fixed-reference contact, chase, impact and measured running grades; offline synthetic tests, pending real-data validation. [Research notebook](Grading_Statcast.ipynb).
+* [Statcast Hitter Tool Grading — v2 experimental](hitter_tool_grading/README.md) — fixed-reference contact, chase, impact and measured running grades using 2.1 million retained MLB Statcast records. [Research findings](hitter_tool_grading/RESEARCH_SUMMARY.md) · [Research notebook](Grading_Statcast.ipynb).
 * [Statcast Hitter Report](Statcast_Hitter_Report.ipynb)
 * [Hitter Scouting Graphics](Hitter_Scout.ipynb)
 * [Pitcher Scouting Graphics](Pitcher_Scout.ipynb)

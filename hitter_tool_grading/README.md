@@ -4,7 +4,7 @@
 
 The project asks how much we can describe separate hitter skills from public tracking, without passing off a statistical index as a scouting verdict. Its output is five independently interpretable, fixed-reference 20–80 grades — not a whole-player projection or a replacement for an evaluator.
 
-**Status:** Rebuilt implementation; offline synthetic tests pass. An initial local experimental MLB run identified missing 2025–2026 barrel classifications and cross-season calibration drift; no real MLB grade results are certified or included in this repository. The [synthetic example](examples/synthetic_player_report.html) uses artificial hitters, and is a presentation demonstration only. Download the HTML to open it in a browser. The [research notebook](../Grading_Statcast.ipynb) provides a code-only reproducible analysis.
+**Status:** Consolidated experimental candidate completed on real 2024–2026 MLB data. All four comparative probability gates passed; no independent scouting-grade validation or untouched future evaluation has been completed. See the [research findings](RESEARCH_SUMMARY.md), [Aaron Judge example](examples/aaron_judge_2026.html), and [code-only results notebook](../Grading_Statcast.ipynb). Download the HTML to open it in a browser. The [synthetic example](examples/synthetic_player_report.html) remains a presentation demonstration only.
 
 ## What changed
 
