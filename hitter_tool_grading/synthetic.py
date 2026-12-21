@@ -1,4 +1,4 @@
-"""Deterministic artificial data. Never use as baseball evidence."""
+
 import numpy as np
 import pandas as pd
 
@@ -30,7 +30,7 @@ def make_fixture(players=40, pitches=750, seed=21):
                                  sz_top=3.5,sz_bot=1.5,release_speed=rng.normal(91,4),launch_speed=ev,
                                  launch_speed_angle=angle_class,bat_speed=rng.normal(72+skill*6,3) if swing else np.nan,
                                  estimated_woba_using_speedangle=rng.uniform(0,1.5) if desc=="hit_into_play" else np.nan))
-    # Each artificial game has a consistent date; keys remain unique within games.
+
     d=pd.DataFrame(rows)
     d["game_date"]=d.groupby("game_pk").game_date.transform("first")
     return d,pd.DataFrame(runs)

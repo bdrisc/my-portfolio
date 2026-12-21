@@ -27,7 +27,7 @@ def main():
         if (a.train_through,a.reference_year,a.evaluation_year)!=(2024,2025,2026): p.error("Demo requires default season split")
         raw,sprint=make_fixture()
     else:
-        # Validate each file independently before concat so missing columns cannot become silent nulls.
+
         from .model import REQUIRED
         frames=[]
         for f in a.statcast:

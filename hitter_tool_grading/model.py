@@ -1,4 +1,4 @@
-"""Fixed-reference hitter skill profiles; no post-outcome predictors or invented measurements."""
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -17,7 +17,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 VERSION = "HTG-v2.0-experimental"
-# Deliberate project convention: foul tips are whiffs; bunts and pitchouts excluded.
+
 CONTACT = {"foul", "hit_into_play", "hit_into_play_no_out", "hit_into_play_score"}
 WHIFF = {"swinging_strike", "swinging_strike_blocked", "foul_tip"}
 TAKE = {"ball", "blocked_ball", "called_strike"}
@@ -111,7 +111,7 @@ def prepare(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     x["swing"] = x.description.isin(CONTACT | WHIFF)
     x["contact_outcome"] = x.description.isin(CONTACT).astype(int)
     x["bip"] = x.description.isin(BIP)
-    # Geometric CENTER of ball, not Savant Zone%; 2026 ABS boundaries differ.
+
     valid_location = (x.plate_x.abs().le(3) & x.plate_z.between(-1, 7)
                       & x.sz_top.between(2, 5) & x.sz_bot.between(.5, 3)
                       & (x.sz_top - x.sz_bot).between(.5, 3))
@@ -180,7 +180,7 @@ def evaluate_model(y, pred) -> dict:
                 auc=float(roc_auc_score(y,pred)) if len(np.unique(y)) == 2 else np.nan)
 
 def context_scores(x: pd.DataFrame, cfg: Config):
-    """Fit only on seasons <= cutoff; reference and evaluation never influence fit."""
+
     metric_rows, calibration_rows, results = [], [], {}
     for tool in ["contact", "discipline"]:
         d = eligible(x, tool)
@@ -244,8 +244,8 @@ def summarize(tool: str, group: pd.DataFrame, cfg: Config) -> dict:
     qualified = n >= minimum and games >= cfg.min_games
     low = high = np.nan
     if qualified and cfg.bootstrap_draws > 0 and games >= 2:
-        # Resample complete games, not individual pitches. Intervals condition on
-        # the fitted model, frozen reference, and original shrinkage weight.
+
+
         rng = np.random.default_rng(cfg.seed + int(group.batter.iloc[0]) + int(group.season.iloc[0]))
         samples = [g.value.to_numpy() for _,g in group.groupby("game_pk",sort=True)]
         counts = np.array([len(v) for v in samples])
@@ -277,7 +277,7 @@ def player_metrics(x: pd.DataFrame, scores: dict, sprint: pd.DataFrame, cfg: Con
                          observed=np.nan,expected=np.nan,eligible=bool(qualified),
                          value_low=np.nan,value_high=np.nan,
                          eligible_reason="eligible" if qualified else "insufficient competitive runs"))
-    # Explicit missing rows for the same population; no imputation of grades.
+
     universe = p[["season","batter"]].drop_duplicates()
     existing = pd.DataFrame(rows)
     scaffold = universe.merge(pd.DataFrame({"tool":list(TOOLS)}),how="cross")
@@ -327,8 +327,8 @@ def stability(grades: pd.DataFrame,cfg: Config):
         b=g[g.season.eq(cfg.evaluation_year)].set_index("batter")
         pair=a[["raw_value","skill_value"]].join(b[["raw_value","skill_value"]],how="inner",lsuffix="_ref",rsuffix="_eval")
         if len(pair)==0: continue
-        # All comparisons target the SAME later-season raw measurement.
-        # For adjusted rates, also compare the unadjusted observed rates vs later observed.
+
+
         target=pair.raw_value_eval
         for name,col in [("unshrunk metric","raw_value_ref"),("scoring metric","skill_value_ref")]:
             rows.append(dict(tool=tool,n=len(pair),predictor=name,target="later unshrunk metric",

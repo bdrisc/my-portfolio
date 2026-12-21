@@ -1,4 +1,4 @@
-"""Local, self-contained HTML research card using calculated outputs."""
+
 from html import escape
 from pathlib import Path
 import math
@@ -35,7 +35,7 @@ def render(result, batter: int, season: int, dest: Path, synthetic=False, player
         evidence=(f"Observed {fmt(r.observed*100)}% · Expected {fmt(r.expected*100)}%"
                    if tool in ("contact","discipline") and math.isfinite(r.observed) else
                    f"{int(r.n):,} {'runs' if tool=='run' else 'eligible observations'}")
-        n=f"{int(r.n):,}" 
+        n=f"{int(r.n):,}"
         games=f"{int(r.games):,}" if math.isfinite(r.games) else "—"
         rows.append(f"""<div class="tool"><div class="skill"><strong>{escape(label)}</strong><small>{escape(evidence)}</small></div>
 <div><div class="bar" role="img" aria-label="{'Grade '+fmt(r.grade,0) if available else 'Grade unavailable'}"><i style="width:{width:.3f}%"></i><b></b></div><div class="ticks"><span>20</span><span>50</span><span>80</span></div></div>

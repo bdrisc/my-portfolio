@@ -1,4 +1,4 @@
-"""Offline behavior tests; no private input or real MLB results required."""
+
 import unittest
 import tempfile
 from pathlib import Path
@@ -50,7 +50,7 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(x.valid_context.sum(),9)
 
     def test_split_and_reference_isolation(self):
-        # Change every evaluation outcome without changing predictors or reference data.
+
         x,_=prepare(self.raw)
         before,_,_=context_scores(x,self.cfg)
         y=x.copy();mask=y.season.eq(2026)
@@ -59,7 +59,7 @@ class ModelTests(unittest.TestCase):
         assert_frame_equal(before["contact"].query("season == 2025"),after["contact"].query("season == 2025"))
         np.testing.assert_allclose(before["contact"].expected,after["contact"].expected)
         result=self.result["grades"]
-        # Grading parameters ignore evaluation values (even large changes).
+
         altered=result.drop(columns=["reference_year","reference_n","reference_mean","reference_sd","reference_valid","grade","grade_low","grade_high","grade_available"])
         altered.loc[altered.season.eq(2026),"skill_value"]=10000
         _,refs=grade_metrics(altered,self.cfg)

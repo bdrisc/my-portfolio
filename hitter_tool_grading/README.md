@@ -4,7 +4,7 @@
 
 The project asks how much we can describe separate hitter skills from public tracking, without passing off a statistical index as a scouting verdict. Its output is five independently interpretable, fixed-reference 20–80 grades — not a whole-player projection or a replacement for an evaluator.
 
-**Status:** Rebuilt implementation; offline synthetic tests pass. No real MLB performance or grade results have been generated or certified in this revision. The [synthetic example](examples/synthetic_player_report.html) uses artificial hitters, and is a presentation demonstration only. Download the HTML to open it in a browser. The [research notebook](../Grading_Statcast.ipynb) provides a guided walkthrough.
+**Status:** Rebuilt implementation; offline synthetic tests pass. No real MLB performance or grade results have been generated or certified in this revision. The [synthetic example](examples/synthetic_player_report.html) uses artificial hitters, and is a presentation demonstration only. Download the HTML to open it in a browser. The [research notebook](../Grading_Statcast.ipynb) provides a code-only reproducible analysis.
 
 ## What changed
 
@@ -43,13 +43,34 @@ python -m unittest discover -s hitter_tool_grading/tests -v
 python -m hitter_tool_grading --demo
 ```
 
+### Acquire or reuse local data
+
+Install the additional Parquet and Savant acquisition dependencies, then scan local cache folders. The scan reads headers only by default; add `--inspect` to calculate season and game counts on candidate files.
+
+```bash
+python -m pip install -r hitter_tool_grading/requirements-data.txt
+python -m hitter_tool_grading.acquire --scan
+```
+
+The default search includes Downloads, Documents and common baseball project cache folders. Add `--root PATH` to search an additional location. Select only compatible exact files from the scan output; no automatic source selection, archive extraction or unsafe pickle loading is performed.
+
+```bash
+python -m hitter_tool_grading.acquire --source "path/to/existing_statcast.parquet" --download-missing --download-sprint
+```
+
+If no compatible cache exists, omit `--source` and retain `--download-missing` to acquire all three seasons. If the cache is complete, omit `--download-missing` to check game IDs without downloading pitches. Use `--sprint-source PATH` instead of `--download-sprint` for an existing normalized leaderboard.
+
+The acquisition utility checks game IDs against the MLB schedule API, requests entire missing dates through pybaseball, and keeps per-date download receipts for restartability. It refuses conflicting pitch keys, nonmatching game IDs, and existing output directories. Existing cache sources are read-only. Source files and generated inputs stay local; the acquisition manifest records source/output hashes and game counts. Game presence alone does not certify every pitch is present in a cached game, and independent pitch-level reconciliation remains required. Requests can take considerable time, and upstream endpoint or schema failures stop rather than silently accept incomplete data. To retry a completed output use a different `--out` path. A partially written cache pair requires manual inspection before retrying.
+
+### Run the actual analysis
+
 For actual analysis, supply authorized full regular-season Savant exports (CSV, gzip CSV or Parquet). Use data from **2024 (training), 2025 (reference), 2026 (evaluation)**. Earlier seasons may be included with the default cutoff but must use comparable definitions; the example uses 2024 only.
 
 ```bash
-python -m hitter_tool_grading --statcast data/statcast_2024.csv.gz data/statcast_2025.csv.gz data/statcast_2026.csv.gz --sprint data/sprint_2025_2026.csv --batter 592450
+python -m hitter_tool_grading --statcast data/htg_inputs/statcast_2024.csv.gz data/htg_inputs/statcast_2025.csv.gz data/htg_inputs/statcast_2026.csv.gz --sprint data/htg_inputs/sprint_2025_2026.csv --batter 592450
 ```
 
-Omit `--sprint` if unavailable. Running grades will be blank, never reconstructed. Omit `--batter` to use the first evaluation-cohort ID. Add `--player-name` to supply a verified display name. Outputs are written to a fresh timestamped folder under `hitter_tool_grading_outputs/`; existing folders cannot be overwritten. They contain raw derived player metrics, so keep them local until rights and methodological release gates are reviewed.
+In the notebook, set `DEMO = False` to use the acquired inputs. Omit `--sprint` if unavailable. Running grades will be blank, never reconstructed. Omit `--batter` to use the first evaluation-cohort ID. Add `--player-name` to supply a verified display name. Outputs are written to a fresh timestamped folder under `hitter_tool_grading_outputs/`; existing folders cannot be overwritten. They contain raw derived player metrics, so keep them local until rights and methodological release gates are reviewed.
 
 ### Required source schema
 
