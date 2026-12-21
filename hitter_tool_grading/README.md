@@ -4,7 +4,7 @@
 
 The project asks how much we can describe separate hitter skills from public tracking, without passing off a statistical index as a scouting verdict. Its output is five independently interpretable, fixed-reference 20–80 grades — not a whole-player projection or a replacement for an evaluator.
 
-**Status:** Rebuilt implementation; offline synthetic tests pass. No real MLB performance or grade results have been generated or certified in this revision. The [synthetic example](examples/synthetic_player_report.html) uses artificial hitters, and is a presentation demonstration only. Download the HTML to open it in a browser. The [research notebook](../Grading_Statcast.ipynb) provides a code-only reproducible analysis.
+**Status:** Rebuilt implementation; offline synthetic tests pass. An initial local experimental MLB run identified missing 2025–2026 barrel classifications and cross-season calibration drift; no real MLB grade results are certified or included in this repository. The [synthetic example](examples/synthetic_player_report.html) uses artificial hitters, and is a presentation demonstration only. Download the HTML to open it in a browser. The [research notebook](../Grading_Statcast.ipynb) provides a code-only reproducible analysis.
 
 ## What changed
 
@@ -99,7 +99,7 @@ No raw data is bundled. Check the source schedule, full season coverage, game ID
 3. **Evaluate:** Score 2026 using identical fitted features, coefficients, reference statistics and thresholds. Never recalibrate or tune from the evaluation outcomes. The full model and simpler comparisons are evaluated on the exact same eligible rows. Export Brier, log loss, AUC and reliability bins. A model must improve both Brier and log loss relative to the best simple baseline in each scoring season to avoid the diagnostic-only label. This is a point-estimate screen, not statistical proof. Both seasons remain experimental until coverage and review gates pass. Even failed screens retain explicit diagnostic grades for investigation, not publication.
 4. **Player stability:** Compare matched hitters on 2025 versus 2026 using descriptive Spearman correlations against a common later unshrunk metric. For contact and chase, include the observed rate (chase reversed) against that same later adjusted target, not a different outcome. These do not establish predictive gains, causal effects or transfer to unfamiliar hitters.
 5. **Uncertainty:** Game-cluster bootstrap percentile intervals for eligible pitch-derived metrics, conditional on the model, reference and original shrinkage weight. Fixed seed, 200 draws by default. They omit uncertainty from fit, reference sampling, tracking coverage, selection and measurement error. No uncertainty interval for a leaderboard-only Sprint Speed aggregate. Small samples receive no grade.
-6. **Season definition shift:** Savant documentation states that 2026 strike-zone bounds are ABS-defined, while 2025 used operator-set bounds. The geometric center-of-ball definition (horizontal half-width 17/24 ft and supplied vertical boundaries) is not called-strike probability or Savant Zone%. Cross-season changes may partly reflect the measurement definition. Review this before claiming longitudinal changes.
+6. **Season definition shift:** Savant documentation states that 2026 strike-zone bounds are ABS-defined, while 2025 used operator-set bounds. The location measurement plane also changes from the front of home plate through 2025 to its middle in 2026 for both lateral and vertical position. The geometric center-of-ball definition (horizontal half-width 17/24 ft and supplied vertical boundaries) is not called-strike probability or Savant Zone%. Cross-season changes may partly reflect the measurement definition. Review this before claiming longitudinal changes.
 
 ### Output contract
 
@@ -126,3 +126,31 @@ No raw pitch files or generated MLB player rankings are checked into this reposi
 - Do not treat descriptive grades or scenario residuals as causal development recommendations.
 
 This is an independent portfolio project, not affiliated with MLB. Source data are not redistributed. See the [MLB Statcast glossary](https://www.mlb.com/glossary/statcast) and the linked official data definitions.
+
+## Recover missing classifications and investigate measurement drift
+
+The initial local run had valid classifications for 122,687 of 122,693 measured-EV 2024 batted balls, but no usable classifications for either 2025 (124,452) or 2026 (124,060). Game coverage was complete by game ID, not independently certified pitch-by-pitch. The model withheld game-impact grades rather than interpreting missing classifications as non-barrels.
+
+For an acquisition probe, request one scheduled high-volume missing-classification date per scoring season:
+
+```bash
+python -m hitter_tool_grading.repair --download --probe
+```
+
+The probe uses cached/checksummed full-day downloads when available and prints key and classification reconciliation counts. If the probe succeeds, run the full recovery. This can require hundreds of requests if no compatible local donor has the official classifications.
+
+```bash
+python -m hitter_tool_grading.repair --download
+```
+
+Alternatively, pass exact trusted local donor paths with `--source PATH [PATH ...]`, optionally combined with `--download` for remaining dates. Donors require exact pitch keys, game date, regular-season marker, batter ID, batted-ball description, exit velocity and official classification. Only classifications missing on measured-EV target batted balls are filled when identity and EV agree (0.051 mph tolerance); existing valid classifications are preserved and conflicting labels stop the process. Fresh-only and cached-only pitch keys are reported, never automatically inserted or removed. The original data folder is untouched. Repaired inputs, audit and manifest are written to the ignored `data/htg_inputs_repaired/` folder, which must not already exist. Review classification coverage and key differences before using repaired results.
+
+Run an independent measurement-convention diagnostic on the original acquired files:
+
+```bash
+python -m hitter_tool_grading.diagnose
+```
+
+The diagnostic trains each alternative on 2024 only and scores 2025 and 2026. For contact, all alternatives share identical eligible swings. For chase, all alternatives share the intersection of their geometric outside-pitch populations. It compares native zone bounds with frozen 2024 batter-specific median bounds (100 valid pitches minimum, otherwise training-league median) and fixed training-league bounds. Outputs include seasonal geometry distributions, changed zone membership, common-sample probability calibration and calibration by pitch type, count and handedness. It does not harmonize the change in measurement plane, infer causal effects, or automatically choose a new production model. Optionally add `--source-root PATH` to inventory complete trajectory inputs and launch angles in the original source shards for possible future plane harmonization.
+
+These results are exploratory since the 2026 evaluation has already been inspected. A new model selected in response to the diagnostics requires independent confirmation on fresh later data or a locked evaluation protocol; do not advertise 2026 as a second untouched holdout. Source references: [Savant CSV definitions](https://baseballsavant.mlb.com/csv-docs), [MLB barrel glossary](https://www.mlb.com/glossary/statcast/barrel).

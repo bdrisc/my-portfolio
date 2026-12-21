@@ -6,6 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 import json
 import platform
+from inspect import signature
 
 import numpy as np
 import pandas as pd
@@ -168,7 +169,8 @@ def fit_classifier(d: pd.DataFrame, use_location: bool) -> Pipeline:
         ("num", StandardScaler(), numeric),
         ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
-    pipe = Pipeline([("features",transform), ("model",LogisticRegression(C=1.0, max_iter=1000, solver="lbfgs"))])
+    regularization = {"alpha":1.0} if "alpha" in signature(LogisticRegression).parameters else {"C":1.0}
+    pipe = Pipeline([("features",transform), ("model",LogisticRegression(**regularization, max_iter=1000, solver="lbfgs"))])
     if len(d) < 10 or d.target.nunique() != 2:
         raise ValueError("Training sample needs both outcomes and at least 10 rows.")
     pipe.fit(d[CATEGORICAL + numeric], d.target)

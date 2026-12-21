@@ -7,3 +7,5 @@ hitter_tool_grading/.ipynb_checkpoints/
 /data/sprint*
 /data/htg_inputs/
 /data/htg_acquisition_cache/
+
+/data/htg_inputs_repaired/
