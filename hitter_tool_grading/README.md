@@ -154,3 +154,14 @@ python -m hitter_tool_grading.diagnose
 The diagnostic trains each alternative on 2024 only and scores 2025 and 2026. For contact, all alternatives share identical eligible swings. For chase, all alternatives share the intersection of their geometric outside-pitch populations. It compares native zone bounds with frozen 2024 batter-specific median bounds (100 valid pitches minimum, otherwise training-league median) and fixed training-league bounds. Outputs include seasonal geometry distributions, changed zone membership, common-sample probability calibration and calibration by pitch type, count and handedness. It does not harmonize the change in measurement plane, infer causal effects, or automatically choose a new production model. Optionally add `--source-root PATH` to inventory complete trajectory inputs and launch angles in the original source shards for possible future plane harmonization.
 
 These results are exploratory since the 2026 evaluation has already been inspected. A new model selected in response to the diagnostics requires independent confirmation on fresh later data or a locked evaluation protocol; do not advertise 2026 as a second untouched holdout. Source references: [Savant CSV definitions](https://baseballsavant.mlb.com/csv-docs), [MLB barrel glossary](https://www.mlb.com/glossary/statcast/barrel).
+
+### Combined official-label and trajectory refresh
+
+For the measurement-plane investigation, prefer a combined refresh instead of the classification-only recovery. This keeps the six trajectory parameters and launch angle alongside the original modeling columns, and checks fresh-only and cached-only keys and descriptions, batter/description/EV differences, motion completeness and official classification coverage. It does not estimate missing barrel labels or overwrite the prior input data.
+
+```bash
+python -m hitter_tool_grading.refresh --probe
+python -m hitter_tool_grading.refresh
+```
+
+Run the probe first and review its output. The full run downloads every scheduled regular-season date in 2025–2026, with resumable checksum-verified daily cache files, and copies 2024 and Sprint Speed unchanged to `data/htg_inputs_refreshed/`. This is a separate research snapshot, not automatic approval to use the refreshed data as the production source. Review `refresh_manifest.json` and `refresh_daily_audit.json` before modeling. The plane harmonization itself is not implemented by this command.

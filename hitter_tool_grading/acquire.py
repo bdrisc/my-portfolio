@@ -15,7 +15,7 @@ from .model import REQUIRED, OPTIONAL, KEY, NORMAL, file_hash, read_sprint
 YEARS = (2024, 2025, 2026)
 COLS = REQUIRED + OPTIONAL
 SUFFIXES = (".csv", ".csv.gz", ".parquet")
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".cache", "htg_inputs", "htg_acquisition_cache", "hitter_tool_grading_outputs"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".cache", "htg_inputs", "htg_inputs_refreshed", "htg_acquisition_cache", "hitter_tool_grading_outputs"}
 
 def default_roots():
     home = Path.home()
@@ -84,14 +84,15 @@ def read_projected(path, cols):
         return pd.read_parquet(path, columns=cols)
     return pd.read_csv(path, usecols=cols, low_memory=False)
 
-def normalize_frame(raw):
-    if missing := sorted(set(REQUIRED) - set(raw)):
+def normalize_frame(raw, extra_columns=()):
+    columns = list(dict.fromkeys(COLS + list(extra_columns)))
+    if missing := sorted(set(REQUIRED + list(extra_columns)) - set(raw)):
         raise ValueError(f"Required columns missing: {missing}")
-    x = raw.loc[raw.game_type.eq("R"), [c for c in COLS if c in raw]].copy()
+    x = raw.loc[raw.game_type.eq("R"), [c for c in columns if c in raw]].copy()
     for c in OPTIONAL:
         if c not in x:
             x[c] = pd.NA
-    x = x[COLS]
+    x = x[columns]
     x["game_date"] = pd.to_datetime(x.game_date, errors="raise").dt.strftime("%Y-%m-%d")
     physical = x.description.astype("string").str.strip().str.lower().isin(NORMAL)
     for c in KEY:
@@ -166,7 +167,7 @@ def atomic_csv(frame, target):
     frame.to_csv(tmp,index=False,compression="gzip" if target.name.endswith(".gz") else None)
     os.replace(tmp,target)
 
-def acquire_day(day, expected, cache, fetch=None, retries=3, delay=1.0):
+def acquire_day(day, expected, cache, fetch=None, retries=3, delay=1.0, extra_columns=()):
     path = cache / f"statcast_{day}.csv.gz"
     receipt = path.with_suffix(".receipt.json")
     if path.exists() or receipt.exists():
@@ -175,7 +176,7 @@ def acquire_day(day, expected, cache, fetch=None, retries=3, delay=1.0):
         meta=json.loads(receipt.read_text(encoding="utf-8"))
         if meta.get("sha256")!=file_hash(path) or set(meta.get("games",[]))!=set(expected):
             raise ValueError(f"Cache receipt mismatch: {path}")
-        frame=normalize_frame(pd.read_csv(path,low_memory=False))
+        frame=normalize_frame(pd.read_csv(path,low_memory=False),extra_columns)
         if set(frame.game_pk)!=set(expected) or not frame.game_date.eq(day).all():
             raise ValueError(f"Cached game/date mismatch: {path}")
         return frame
@@ -184,7 +185,7 @@ def acquire_day(day, expected, cache, fetch=None, retries=3, delay=1.0):
         fetch=lambda d: statcast(start_dt=d,end_dt=d,verbose=False,parallel=False)
     for i in range(retries):
         try:
-            frame=normalize_frame(fetch(day))
+            frame=normalize_frame(fetch(day),extra_columns)
             if set(frame.game_pk)!=set(expected) or not frame.game_date.eq(day).all():
                 raise ValueError(f"Expected {len(expected)} scheduled games on {day}; received {frame.game_pk.nunique()} regular-season games, missing {sorted(set(expected)-set(frame.game_pk))[:10]}")
             atomic_csv(frame,path)
