@@ -195,3 +195,20 @@ python -m hitter_tool_grading.player_validation --run hitter_tool_grading_output
 ```
 
 The audit verifies every experiment CSV checksum, compares prior adjusted and simple observed rates against two distinct later targets (unshrunk context residual and observed rate, with chase direction reversed), and computes paired player-bootstrap intervals for differences in Spearman rank correlation. Target choice matters: performance relative to pitch difficulty is a different quantity from raw observed contact or chase. These comparisons condition on the already fitted models and jointly qualified player sample; they do not provide an independent future validation. The player distribution output reports clipping and year-level shifts. Bat-to-ball grades must not be labeled overall hit-tool grades.
+
+## Construct validation and model refinement (exploratory)
+
+Use the **existing** primary experiment output, without repeating the full grading run:
+
+```powershell
+python -m hitter_tool_grading.benchmark --run hitter_tool_grading_outputs/experiment_20261221T212958_777997Z --download
+python -m hitter_tool_grading.refine
+```
+
+Benchmarking without `--download` uses existing verified grades and supporting data only. With it, the audit acquires MLB regular-season hitting aggregates (150 PA minimum for rate benchmarks), Savant exit-velocity/barrel leaderboards (100 BBE), and the official competitive-swing bat-speed leaderboard (150 competitive swings; if unavailable, the other results remain valid and the failure is recorded). It retains raw responses, hashes, matched populations, signed reconciliation deltas and correlations; no benchmark changes a grade. K avoidance, AVG, unintentional BB%, ISO, HR/PA and SB/PA are indirect outcome checks, not scouting labels. Savant aggregates share the underlying tracking source, so agreement is reconciliation, not independent validation. The existing mean measured bat speed differs from Savant's competitive-swing definition; neither speed nor EV90 measures isolated physical raw power. Barrel rate is conditional on batted-ball contact; barrels/PA and HR/PA additionally capture access to impact. Cross-season comparisons use common qualified predictors and target availability, and report their sample size.
+
+Sources: [MLB Statcast bat-tracking leaderboard](https://baseballsavant.mlb.com/leaderboard/bat-tracking), [Statcast CSV documentation](https://baseballsavant.mlb.com/csv-docs), [pybaseball leaderboard methods](https://github.com/jldbc/pybaseball/blob/master/docs/statcast_batter.md), [MLB Stats API](https://statsapi.mlb.com/api/v1/stats). A provider schema or completeness failure is not silently interpreted as missing players.
+
+The refinement isolates matched-pitch comparisons of fixed 2024-trained logistic and histogram gradient-boosting classifiers, and a separate chronological calibration test: logistic fit before August 1, 2024, sigmoid recalibration on the remainder of 2024, scored against the same early-fit uncalibrated model. It reports calibration, Brier/log-loss gains with paired game resampling, and player-level persistence against a fixed baseline residual and each model's own residual. The calibration test is not a recalibration of the 2026 season. Game-resampling intervals condition on fitted models; player residuals are not independent external targets. The benchmark also tests fixed residual priors 0/50/100/200/400 on common qualified players. Neither module promotes a candidate or modifies the original grading code.
+
+2025 is the reference population; 2026 has already been inspected repeatedly. Treat both modules as exploratory. Do not choose a candidate from 2026 and then label that year an independent holdout. Future untouched data and external evaluator evidence are needed before claiming scouting-grade validity. Defense and arm remain outside this project.
