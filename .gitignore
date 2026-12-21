@@ -1,0 +1,9 @@
+# Local hitter-tool runs and source inputs
+hitter_tool_grading_outputs/
+hitter_tool_grading/__pycache__/
+hitter_tool_grading/tests/__pycache__/
+hitter_tool_grading/.ipynb_checkpoints/
+
+# Raw input exports (keep local)
+/data/statcast*
+/data/sprint*

@@ -1,0 +1,107 @@
+# Statcast Hitter Tool Grading — v2 experimental
+
+**Brendan Driscoll | Baseball Operations & Analytics**
+
+The project asks how much we can describe separate hitter skills from public tracking, without passing off a statistical index as a scouting verdict. Its output is five independently interpretable, fixed-reference 20–80 grades — not a whole-player projection or a replacement for an evaluator.
+
+**Status:** Rebuilt implementation; offline synthetic tests pass. No real MLB performance or grade results have been generated or certified in this revision. The [synthetic example](examples/synthetic_player_report.html) uses artificial hitters, and is a presentation demonstration only. Download the HTML to open it in a browser. The [research notebook](../Grading_Statcast.ipynb) provides a guided walkthrough.
+
+## What changed
+
+| v1 | v2 |
+|---|---|
+| In-sample swing/contact predictions and downstream cross-validation | Earlier-only context models, separate reference and later evaluation seasons |
+| Outcome-dependent decision score with ad hoc payouts | Context-adjusted chase avoidance; not counterfactual decision value |
+| Bat speed inferred from EV residuals | High-end observed EV as a raw impact proxy; measured bat speed shown separately |
+| Home-to-first inferred from batted-ball distance | Measured Savant Sprint Speed only; unavailable if not supplied |
+| IQR grade calculation and mean-filled missing values | Fixed year distribution; no fabricated measurements or grades |
+| Same-sample xwOBA proxy validation | Pitch-level probability diagnostics, identical-sample baselines, calibration and descriptive persistence |
+
+The original notebook and its saved results are preserved in the [pre-rebuild Git revision](https://github.com/bdrisc/my-portfolio/blob/e6e8976f76ad643531ad76d523c33dab448d0c27/Grading_Statcast.ipynb). Its old R² is not evidence for v2.
+
+## Skill definitions
+
+| Label | Scoring quantity (higher is better) | Eligibility |
+|---|---|---|
+| Hit / contact skill proxy | Mean observed-minus-expected contact on context-eligible swings, shrunken toward zero | 150 swings, 20 games |
+| Discipline / chase avoidance | Mean expected-minus-observed swing on context-eligible outside pitches, shrunken toward zero | 150 outside opportunities, 20 games |
+| Raw impact proxy (EV90) | 90th percentile EV of eligible batted balls; not raw power or bat speed itself | 100 recorded EV, 20 games |
+| Game impact proxy (Barrel%) | Classified barrels / valid classified batted balls | 100 classified BIP, 20 games |
+| Running speed | Season-level Savant Sprint Speed (ft/s), merged by MLBAM ID and season | 10 competitive runs, no pitch-data proxy |
+
+Rules are predeclared starting points, not empirically optimized thresholds. Reference qualification applies per skill, and requires at least 30 qualified reference hitters with nonzero dispersion. A score of 50 denotes the mean among those hitters, not a professional scout's average grade. One reference standard deviation corresponds to 10 points before clipping to 20–80. Grades are continuous internally and rounded for display; no overall grade is constructed.
+
+The model cannot measure the full hit tool, raw power in batting practice, fielding, arm, baserunning instinct, game power projection, or prospect upside. No future grades are provided. Bat speed (mean of all available recognized swings, not the official Savant top-90% average), hard-hit rate, recognized-swing contact, geometric chase, and available xwOBA-on-contact are supporting measurements with their own denominators. They are not inputs to the five grades.
+
+## Reproduce locally
+
+From the portfolio repository root, use Python 3.11–3.12:
+
+```bash
+python -m pip install -r hitter_tool_grading/requirements.txt
+python -m unittest discover -s hitter_tool_grading/tests -v
+python -m hitter_tool_grading --demo
+```
+
+For actual analysis, supply authorized full regular-season Savant exports (CSV, gzip CSV or Parquet). Use data from **2024 (training), 2025 (reference), 2026 (evaluation)**. Earlier seasons may be included with the default cutoff but must use comparable definitions; the example uses 2024 only.
+
+```bash
+python -m hitter_tool_grading --statcast data/statcast_2024.csv.gz data/statcast_2025.csv.gz data/statcast_2026.csv.gz --sprint data/sprint_2025_2026.csv --batter 592450
+```
+
+Omit `--sprint` if unavailable. Running grades will be blank, never reconstructed. Omit `--batter` to use the first evaluation-cohort ID. Add `--player-name` to supply a verified display name. Outputs are written to a fresh timestamped folder under `hitter_tool_grading_outputs/`; existing folders cannot be overwritten. They contain raw derived player metrics, so keep them local until rights and methodological release gates are reviewed.
+
+### Required source schema
+
+Pitch CSV columns:
+
+```text
+game_pk,at_bat_number,pitch_number,game_date,game_type,batter,
+description,pitch_type,stand,p_throws,balls,strikes,plate_x,plate_z,
+sz_top,sz_bot,release_speed,launch_speed,launch_speed_angle
+```
+
+Optional: `bat_speed`, `estimated_woba_using_speedangle`, `des` (play text to identify some bunt balls in play). Use the [official Statcast Search CSV documentation](https://baseballsavant.mlb.com/csv-docs). Pitch-level IDs are authoritative; never join player names. Missing required columns or conflicting duplicate pitch keys stop the run. Unrecognized descriptions, pitchouts, HBP, automatic calls and identified bunts are excluded and counted. Ordinary fouls and balls in play are contact; foul tips follow the project's whiff convention. Some bunt balls in play can remain if not identifiable in supplied text. No claim of exact Savant published rate parity is made.
+
+Download all-position season leaderboards from [Savant Sprint Speed](https://baseballsavant.mlb.com/leaderboard/sprint_speed), verify competitive run counts, and normalize to this explicit schema (numeric MLBAM ID, never a name join):
+
+```text
+season,batter,sprint_speed,competitive_runs
+```
+
+No raw data is bundled. Check the source schedule, full season coverage, game IDs, duplicate/conflict records, missing measurements, and source terms before analysis. Volume checks and hashes help audit the supplied input but do not independently certify it as complete.
+
+## Validation design
+
+1. **Train:** Fit regularized logistic models on observed outcomes in 2024 and any earlier included seasons. For contact use recognized swings; for chase use recognized pitches with valid geometry outside the zone. No batter identity, outcome, contact result, bat tracking, or future-season information is supplied as model input. Count, pitch type, handedness and release speed form a simple reference; normalized height, lateral location and nonlinear location terms form the full model.
+2. **Reference:** Score 2025 with the same frozen training model. Calculate player residuals and per-skill mean/SD only from qualified 2025 hitters. The model-adjusted estimates are shrunk with a 100-observation zero-residual prior; all other scores are direct observed metrics.
+3. **Evaluate:** Score 2026 using identical fitted features, coefficients, reference statistics and thresholds. Never recalibrate or tune from the evaluation outcomes. The full model and simpler comparisons are evaluated on the exact same eligible rows. Export Brier, log loss, AUC and reliability bins. A model must improve both Brier and log loss relative to the best simple baseline in each scoring season to avoid the diagnostic-only label. This is a point-estimate screen, not statistical proof. Both seasons remain experimental until coverage and review gates pass. Even failed screens retain explicit diagnostic grades for investigation, not publication.
+4. **Player stability:** Compare matched hitters on 2025 versus 2026 using descriptive Spearman correlations against a common later unshrunk metric. For contact and chase, include the observed rate (chase reversed) against that same later adjusted target, not a different outcome. These do not establish predictive gains, causal effects or transfer to unfamiliar hitters.
+5. **Uncertainty:** Game-cluster bootstrap percentile intervals for eligible pitch-derived metrics, conditional on the model, reference and original shrinkage weight. Fixed seed, 200 draws by default. They omit uncertainty from fit, reference sampling, tracking coverage, selection and measurement error. No uncertainty interval for a leaderboard-only Sprint Speed aggregate. Small samples receive no grade.
+6. **Season definition shift:** Savant documentation states that 2026 strike-zone bounds are ABS-defined, while 2025 used operator-set bounds. The geometric center-of-ball definition (horizontal half-width 17/24 ft and supplied vertical boundaries) is not called-strike probability or Savant Zone%. Cross-season changes may partly reflect the measurement definition. Review this before claiming longitudinal changes.
+
+### Output contract
+
+| File | Purpose |
+|---|---|
+| grades.csv | Player-season-tool scores, raw and shrunken estimates, fixed references, samples, intervals, eligibility and publication status |
+| reference.csv | Frozen reference counts, means, SDs, eligibility |
+| validation.csv / calibration.csv / gates.csv | Identical-sample model diagnostic results, reliability and baseline screens |
+| stability.csv | Matched-player descriptive persistence comparisons |
+| coverage.csv / coverage_games.csv | Month and game counts and tracking availability — reconcile to independent schedule/coverage records |
+| supporting.csv | Observed tracking measures with denominator counts, not fabricated scouting grades |
+| manifest.json | Source hashes, parameters, versions, filter audit and CSV hashes |
+| player_report.html | Self-contained review card and model diagnostics |
+
+No raw pitch files or generated MLB player rankings are checked into this repository. The example report is generated from explicit synthetic data (IDs beginning 9000000); it is never a real player evaluation.
+
+## Required before publication
+
+- Verify full input inventory, expected games, eligible rows and source rights; reconcile independently with Savant or an authorized canonical source.
+- Reconcile foul-tip, bunt and barrel definitions and coverage; report changes due to the 2026 strike-zone definition.
+- Evaluate baselines and calibration, season transfer and player-level stability; inspect by counts, handedness and pitch types, and test sensitivity to qualification and shrinkage.
+- For any tool that fails the probability screen, keep it diagnostic; investigate without reusing 2026 as a supposedly untouched test.
+- Compare actual player-level measures with established scouting evaluations; only then decide if the model supports portfolio publication.
+- Do not treat descriptive grades or scenario residuals as causal development recommendations.
+
+This is an independent portfolio project, not affiliated with MLB. Source data are not redistributed. See the [MLB Statcast glossary](https://www.mlb.com/glossary/statcast) and the linked official data definitions.
