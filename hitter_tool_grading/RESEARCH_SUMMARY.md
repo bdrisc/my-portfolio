@@ -72,8 +72,8 @@ The [Aaron Judge report](examples/aaron_judge_2026.html) includes actual opportu
 
 ## Remaining work and release criteria
 
-- Freeze this candidate and its geometry, reference, features, eligibility, prior and architecture before evaluating genuinely unseen later-season data. Reassess calibration, matched-pitch probability gains, player persistence and the flagged 3–0/sparse-pitch strata under a predeclared protocol.
-- Compare with independently collected, dated evaluator grades where their definitions and populations are comparable; distinguish physical raw power, contact, hit tool and game power. Do not tune and validate on the same scouting labels.
+- Freeze this candidate and its geometry, reference, features, eligibility, prior and architecture using the [predeclared 2027 prospective protocol](PROSPECTIVE_2027.md). Reassess calibration, matched-pitch probability gains, player persistence and flagged 3–0/sparse-pitch strata on the full unseen 2027 season.
+- Independent scouting-grade benchmarking is intentionally outside the project scope; statistical validation does not establish equivalence with evaluator grades.
 - The attack and modeled swing/take utility research is supplemental: it uses a fixed count-state outcome proxy and observational action contrasts, not causal counterfactual values. The primary chase grade remains narrower.
 - Running speed is not fielding or baserunning skill. Defense, arm, overall grades and future projections are outside scope.
 

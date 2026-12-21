@@ -1,0 +1,95 @@
+{
+  "protocol": "HTG-2027-PROSPECTIVE-v1",
+  "candidate_run": "candidate_20261221T222521_379625Z",
+  "candidate_manifest_sha256": "dfe98de4a92597d7d10a59dda23c1d0b3329680fb55d8ab1a27bfbe475bf834a",
+  "candidate_manifest": {
+    "version": "HTG-v2.0-experimental",
+    "status": "EXPERIMENTAL \u2014 source completeness and validation require review",
+    "python": "3.14.7",
+    "pandas": "2.3.3",
+    "numpy": "2.5.5",
+    "sklearn": "1.10.0",
+    "config": {
+      "train_through": 2024,
+      "reference_year": 2025,
+      "evaluation_year": 2026,
+      "min_reference_players": 30,
+      "min_games": 20,
+      "min_swings": 150,
+      "min_chase_opportunities": 150,
+      "min_bip": 100,
+      "min_sprint_runs": 10,
+      "residual_prior": 100.0,
+      "bootstrap_draws": 200,
+      "seed": 817,
+      "geometry": "front_frozen_league",
+      "architecture": "histogram context + location",
+      "research_status": "EXPLORATORY_NOT_INDEPENDENT_HOLDOUT",
+      "power_denominator": "eligible nonbunt measured contact; barrel requires official class",
+      "decision_policy": "attack and modeled decision utility supporting only; no overall grade",
+      "source_run_hashes": {
+        "experiment": "b7c44f7cdbfe883ba525f4f24d940df732d89940e537d485a1143074bba4a72f",
+        "refinement": "d32f60f2877f9d05e91a81e07af1c320abb1c5f5ac2702540d148370203258dd",
+        "robustness": "57a30af8878d39cc1c6a255350d2b868b31a39587294e6e893cc6385fcf281b3",
+        "decision": "3db09ec4c2c014c4df47a7bb8c21f211361acfae8db720f02f024fdeb06485f2"
+      }
+    },
+    "audit": {
+      "retained_rows": 2119115
+    },
+    "input_hashes": [
+      {
+        "name": "refresh_manifest.json",
+        "sha256": "dc12f660b122d0e2c98584c8b2eadf37ad7a818c72022297462fe6b3a3a5e1b4"
+      },
+      {
+        "name": "sprint_2025_2026.csv",
+        "sha256": "466a756b22929cccd4d0f0d7364e2c34a2080673757d7d7539a912294568d976"
+      },
+      {
+        "name": "statcast_2024.csv.gz",
+        "sha256": "70411441bc568ea5ec937d986a11143f7de0af590efe6b4d1617dad2596b48ca"
+      },
+      {
+        "name": "statcast_2025.csv.gz",
+        "sha256": "72be3e85753e53a229cefe31390b6b9121eaacd963b4973de4770410135576b1"
+      },
+      {
+        "name": "statcast_2026.csv.gz",
+        "sha256": "514071bb3e57fe8a8e514d707ff1f0deff332676774a4f339bf457c00bd34e9c"
+      }
+    ],
+    "outputs": {
+      "calibration.csv": "7d28287e0008fe187abb229eabcec9c9ae85f1b712d221784080b2223ef99c80",
+      "coverage.csv": "ce117c5bd4c22489af25f3641836deae65f788fb02e25ef9b5a413d50332374b",
+      "decision_support.csv": "4e8455c3df7443719285fa828e2bcd2ce39bc9b9a5090ce196436ab9d272c6fc",
+      "denominator_review.csv": "9d0df3f91f108c756ee17700f00a789a1b86908032ad54b013169e96cacbe2d6",
+      "gates.csv": "b6b1fffdcab418e596d49cfd6d5920b1e06a8d8cc1993a0561047a8c35774a43",
+      "grade_comparison.csv": "0c371a27b09c08ef13550bdcb33494267b05c07436fddb42fc5b475bc273ab11",
+      "grades.csv": "4198eceaf3054eb38dfbbb464cb93cb289d48557b83360a59731a86e800d9f96",
+      "reference.csv": "eb18a3cb84af6f6a0c8c0e9dbe4983b0d4093b0d19f5d3487b88d8764220c306",
+      "stability.csv": "e99bfbe592870be67b6c493093b57dfa96bf5694bd522f07dd52c9cf922f71d4",
+      "subgroup_review.csv": "f268a463418bd42de49205183dce16a83bcb1d090eef334343ef916c50d4d7d2",
+      "supporting.csv": "c1c95b498d86eccf8055a33717cd9ac1b0f986106316f18c796cd914323542cb",
+      "validation.csv": "5ecc7b64260dbeb20eec1d0b79a3581d11e5e0bb18e9b50813c9c7f74991f2f8",
+      "player_report.html": "ed028f4784d0534af0a8a0316be1d0460ba36ff9cab668b19eeed4d7c57e18ad"
+    }
+  },
+  "evaluation_year": 2027,
+  "design": {
+    "min_games": 2300,
+    "min_context_fraction": 0.97,
+    "min_motion_fraction": 0.99,
+    "min_classification_fraction": 0.99,
+    "min_ev_fraction": 0.98,
+    "min_bunt_text_fraction": 0.99,
+    "min_sprint_matches": 300,
+    "max_ece": 0.03,
+    "max_abs_bias": 0.025,
+    "paired_draws": 1000,
+    "min_subgroup_n": 200,
+    "subgroup_bias_increase_flag": 0.01,
+    "replay_atol": 1e-08,
+    "min_persistence_pairs": 200
+  }
+}
