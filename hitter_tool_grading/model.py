@@ -360,6 +360,9 @@ def model_gates(validation: pd.DataFrame, cfg: Config):
 
 def run(raw: pd.DataFrame, sprint: pd.DataFrame, cfg: Config=Config()):
     x,audit=prepare(raw)
+    return run_prepared(x,sprint,cfg,audit)
+
+def run_prepared(x,sprint,cfg,audit):
     if not {cfg.reference_year,cfg.evaluation_year}.issubset(x.season.unique()) or not x.season.le(cfg.train_through).any():
         raise ValueError("Supply separate earlier training, reference, and evaluation seasons.")
     x=x.loc[x.season.le(cfg.train_through) | x.season.isin([cfg.reference_year,cfg.evaluation_year])].copy()

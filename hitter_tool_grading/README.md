@@ -175,3 +175,15 @@ python -m hitter_tool_grading.plane
 ```
 
 The command verifies the refreshed manifest and original input checksums and lists changes in matched batter IDs, descriptions and measured exit velocity. For 2026 only, it estimates front-of-plate coordinates by applying constant-acceleration displacement between the documented middle and front planes (8.5 and 17 inches from the rear tip). It uses velocity at y=50 ft and the six motion fields, rejects invalid trajectory solutions or displacements over 0.5 ft, and leaves 2024 and 2025 coordinates unchanged. All comparisons use identical eligible samples per tool; chase uses the intersection of all outside-zone definitions. It compares native, frozen 2024 league bounds, and estimated front-plane coordinates with frozen league bounds. It reports excluded rows and zone membership differences, signed bias, calibration and probability metrics. It does not modify the inputs or automatically promote a revised grading model. Constant-acceleration reconstruction is an estimate, not an independent verification of historical plate coordinates. See [Savant CSV definitions](https://baseballsavant.mlb.com/csv-docs) and [Statcast event tracking definitions](https://developer.sportradar.com/baseball/page/mlb-statcast-event-tracking-metrics).
+
+### Revised research grading experiment
+
+After reviewing the plane diagnostic, run:
+
+```bash
+python -m hitter_tool_grading.experiment --batter 592450 --player-name "Aaron Judge"
+```
+
+This verifies the refreshed inputs and runs native, frozen training-league zone, and reconstructed front-plane plus frozen-zone variants. All use the same feature parameterization as the plane diagnostic. The final variant is the provisional research primary because it has a consistent physical convention, not because it minimizes every metric on the inspected 2026 season. Each model trains on 2024 only, uses its own eligibility population, and independently normalizes against qualified 2025 hitters. The 2026 season remains exploratory. No 2026 probability recalibration is performed. The primary model alone receives game-bootstrap intervals. The existing CLI is unchanged.
+
+The run exports all five provisional grades, baseline gates, variant grades, paired grade sensitivity, and correlations against the same 2026 primary residual or observed rate on shared qualified hitters. Cross-variant probability metrics on different populations are not directly comparable; use the earlier common-pitch plane diagnostic for that question. Cross-season persistence is not independent validation or proof of scouting validity. The three power/sprint measures do not depend on location harmonization.
