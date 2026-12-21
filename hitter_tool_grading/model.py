@@ -34,8 +34,8 @@ BASE_NUMERIC = ["release_speed"]
 LOCATION_NUMERIC = ["plate_x_signed", "height_norm", "abs_x", "height_sq", "x_sq", "x_height"]
 FEATURES = CATEGORICAL + BASE_NUMERIC + LOCATION_NUMERIC
 TOOLS = {
-    "contact": "Hit / contact skill proxy",
-    "discipline": "Discipline / chase avoidance",
+    "contact": "Bat-to-ball / adjusted contact",
+    "discipline": "Discipline / adjusted chase avoidance",
     "raw_power": "Raw impact proxy (EV90)",
     "game_power": "Game impact proxy (Barrel%)",
     "run": "Running speed (Sprint Speed)",

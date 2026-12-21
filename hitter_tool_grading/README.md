@@ -23,8 +23,8 @@ The original notebook and its saved results are preserved in the [pre-rebuild Gi
 
 | Label | Scoring quantity (higher is better) | Eligibility |
 |---|---|---|
-| Hit / contact skill proxy | Mean observed-minus-expected contact on context-eligible swings, shrunken toward zero | 150 swings, 20 games |
-| Discipline / chase avoidance | Mean expected-minus-observed swing on context-eligible outside pitches, shrunken toward zero | 150 outside opportunities, 20 games |
+| Bat-to-ball / adjusted contact | Mean observed-minus-expected contact on context-eligible swings, shrunken toward zero | 150 swings, 20 games |
+| Discipline / adjusted chase avoidance | Mean expected-minus-observed swing on context-eligible outside pitches, shrunken toward zero | 150 outside opportunities, 20 games |
 | Raw impact proxy (EV90) | 90th percentile EV of eligible batted balls; not raw power or bat speed itself | 100 recorded EV, 20 games |
 | Game impact proxy (Barrel%) | Classified barrels / valid classified batted balls | 100 classified BIP, 20 games |
 | Running speed | Season-level Savant Sprint Speed (ft/s), merged by MLBAM ID and season | 10 competitive runs, no pitch-data proxy |
@@ -187,3 +187,11 @@ python -m hitter_tool_grading.experiment --batter 592450 --player-name "Aaron Ju
 This verifies the refreshed inputs and runs native, frozen training-league zone, and reconstructed front-plane plus frozen-zone variants. All use the same feature parameterization as the plane diagnostic. The final variant is the provisional research primary because it has a consistent physical convention, not because it minimizes every metric on the inspected 2026 season. Each model trains on 2024 only, uses its own eligibility population, and independently normalizes against qualified 2025 hitters. The 2026 season remains exploratory. No 2026 probability recalibration is performed. The primary model alone receives game-bootstrap intervals. The existing CLI is unchanged.
 
 The run exports all five provisional grades, baseline gates, variant grades, paired grade sensitivity, and correlations against the same 2026 primary residual or observed rate on shared qualified hitters. Cross-variant probability metrics on different populations are not directly comparable; use the earlier common-pitch plane diagnostic for that question. Cross-season persistence is not independent validation or proof of scouting validity. The three power/sprint measures do not depend on location harmonization.
+
+### Player-level benchmark audit
+
+```bash
+python -m hitter_tool_grading.player_validation --run hitter_tool_grading_outputs/experiment_20261221T212958_777997Z
+```
+
+The audit verifies every experiment CSV checksum, compares prior adjusted and simple observed rates against two distinct later targets (unshrunk context residual and observed rate, with chase direction reversed), and computes paired player-bootstrap intervals for differences in Spearman rank correlation. Target choice matters: performance relative to pitch difficulty is a different quantity from raw observed contact or chase. These comparisons condition on the already fitted models and jointly qualified player sample; they do not provide an independent future validation. The player distribution output reports clipping and year-level shifts. Bat-to-ball grades must not be labeled overall hit-tool grades.
