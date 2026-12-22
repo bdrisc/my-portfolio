@@ -8,7 +8,7 @@ from pathlib import Path
 class ProjectFormatTests(unittest.TestCase):
     def test_code_only_project(self):
         package=Path(__file__).resolve().parents[1]
-        notebook=json.loads((package.parent/"Grading_Statcast.ipynb").read_text(encoding="utf-8"))
+        notebook=json.loads((package/"Grading_Statcast.ipynb").read_text(encoding="utf-8"))
         self.assertTrue(all(c["cell_type"]=="code" for c in notebook["cells"]))
         sources=[(str(path),path.read_text(encoding="utf-8")) for path in package.rglob("*.py")]
         sources.extend((f"notebook cell {i}","".join(cell["source"])) for i,cell in enumerate(notebook["cells"]))

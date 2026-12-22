@@ -81,7 +81,7 @@ The project does not assign future grades, an overall scouting grade, fielding g
 
 ## Reproducing the work
 
-The [research notebook](../Grading_Statcast.ipynb) reads the verified candidate outputs and shows the model diagnostics and player grades. Raw MLB data and full player leaderboards are not included in this repository.
+The [research notebook](Grading_Statcast.ipynb) reads the verified candidate outputs and shows the model diagnostics and player grades. Raw MLB data and full player leaderboards are not included in this repository.
 
 For the complete sequence of acquisition, diagnostics and candidate commands, see the [technical workflow](TECHNICAL_WORKFLOW.md). The [2027 validation protocol](PROSPECTIVE_2027.md) contains the requirements for the future evaluation.
 

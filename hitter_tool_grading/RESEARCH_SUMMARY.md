@@ -79,4 +79,4 @@ The [Aaron Judge report](examples/aaron_judge_2026.html) includes actual opportu
 
 ## Reproducibility
 
-See the [technical workflow](TECHNICAL_WORKFLOW.md) for acquisition, measurement diagnostics, benchmarking and consolidated candidate commands. The [notebook](../Grading_Statcast.ipynb) reads the consolidated run, verifies output checksums, and displays the diagnostics and selected player profiles without refitting or silently falling back to synthetic data. Run ID: `candidate_20261221T222521_379625Z`. The sample report is the verified output from that run.
+See the [technical workflow](TECHNICAL_WORKFLOW.md) for acquisition, measurement diagnostics, benchmarking and consolidated candidate commands. The [notebook](Grading_Statcast.ipynb) reads the consolidated run, verifies output checksums, and displays the diagnostics and selected player profiles without refitting or silently falling back to synthetic data. Run ID: `candidate_20261221T222521_379625Z`. The sample report is the verified output from that run.
