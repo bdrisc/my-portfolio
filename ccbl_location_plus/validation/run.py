@@ -319,12 +319,8 @@ def run(data, phase1, out, draws=1000, splits=200):
         if ahead is not None:
             plots.append(("command_metric_comparison.png", lambda p: figures.metric_comparison(metric_rel, ahead[ahead["Metric"].isin(PREDICTORS)], p)))
         plots.append(("calibration.png", lambda p: figures.calibration(cal, p)))
-        view = d26.assign(Score=d26["Location+"])
-        top = view["PitchType"].value_counts().index[:2]
-        panels = [(f"{t}, {n}", view["PitchType"].eq(t) & view["PitcherHand"].eq("R") & view["BatterHand"].eq(b)) for t in top for b, n in (("R", "RHP to RHB"), ("L", "RHP to LHB"))]
-        panels = [(t, m) for t, m in panels if view.loc[m, "Player"].nunique() >= S.MIN_PITCHERS]
-        if panels:
-            plots.append(("location_heatmaps.png", lambda p: figures.heatmaps(view, panels, p)))
+        if figures.supported(d26):
+            plots.append(("location_heatmaps.png", lambda p: figures.heatmaps(d26, p)))
         r.gate("Workbook unchanged by this run", hashlib.sha256(Path(data).read_bytes()).hexdigest() == sha)
     return finish(r, raw, out, caught, plots)
 

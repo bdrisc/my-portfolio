@@ -14,7 +14,7 @@ def main(argv=None):
     p.add_argument("--data", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--saved-workbook")
-    p.add_argument("--notebook", default=str(ROOT / "Location+_v2.ipynb"))
+    p.add_argument("--notebook", default=str(Path(__file__).with_name("Location+_v2.ipynb")))
     p.add_argument("--bootstrap-draws", type=int, default=2000)
     o = p.parse_args(argv)
     for f in filter(None, (o.data, o.saved_workbook, o.notebook)):

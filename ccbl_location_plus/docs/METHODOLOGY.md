@@ -1,4 +1,4 @@
-# Phase 1 methodology and audit
+# Methodology and audit
 
 ## What the audit found
 
@@ -14,7 +14,7 @@ Source: the sanitized real-data audit of December 2026 (114,410 rows, workbook S
 | Season sources disagreed on 17,604 rows | At least 30 rows had a bare number read as a 1970 date; the local run separates the rest | Only valid dates count as evidence |
 | Run values did not add up in 351 plate appearances | 255 also had a broken count sequence | Rebuilt if confirmed, otherwise excluded |
 
-**The missing pitch.** The saved run has 111,432 pitches and the current workbook gives 111,431. The difference is one 2025 pitch that ended a plate appearance with an out and no longer has a terminal event. Its `PitchCall`, `PlayResult`, `KorBB` and count are unchanged, so an earlier guess that `PlayResult` had been edited was wrong. The remaining candidates are a changed `OutsOnPlay` or a changed plate appearance position. The Phase 2 report shows the pitch's current state.
+**The missing pitch.** The saved run has 111,432 pitches and the original code gives 111,431 on the current workbook. The difference is one 2025 ball in play for an out. The original code reconstructed its plate appearance position incorrectly, so the pitch lost its terminal event. The pitch itself is intact, and the corrected pipeline restores and uses it.
 
 ## Data rules
 

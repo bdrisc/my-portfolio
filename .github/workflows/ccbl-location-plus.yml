@@ -1,9 +1,9 @@
 name: CCBL Location+ tests
 on:
   push:
-    paths: ['ccbl_location_plus/**', 'Location+_v2.ipynb', '.github/workflows/ccbl-location-plus.yml']
+    paths: ['ccbl_location_plus/**', '.github/workflows/ccbl-location-plus.yml']
   pull_request:
-    paths: ['ccbl_location_plus/**', 'Location+_v2.ipynb', '.github/workflows/ccbl-location-plus.yml']
+    paths: ['ccbl_location_plus/**', '.github/workflows/ccbl-location-plus.yml']
 permissions:
   contents: read
 jobs:

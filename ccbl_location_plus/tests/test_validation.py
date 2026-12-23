@@ -12,8 +12,13 @@ import pandas as pd
 
 from ccbl_location_plus.tests.support import NOTEBOOK
 from ccbl_location_plus import pipeline
+from ccbl_location_plus.reports import data as RD
+from ccbl_location_plus.reports.__main__ import main as reports
+from ccbl_location_plus.reports.example import sample
+from ccbl_location_plus.reports.figure import render, smooth
 from ccbl_location_plus.synthetic import simulate
 from ccbl_location_plus.validation import run as V
+from ccbl_location_plus.validation import figures
 from ccbl_location_plus.validation import stats as S
 from ccbl_location_plus.validation.data import FORWARD, add_regions, identify_pitchers, own_midpoint
 
@@ -121,7 +126,61 @@ class Data(unittest.TestCase):
         self.assertEqual((facts["Eligible pitches flagged for player identity"], facts["Flagged pitches settled by the pitches around them"], facts["Flagged pitches excluded from pitcher results"]), (2, 1, 1))
 
 
+class Reports(unittest.TestCase):
+    def test_sample_guidance_follows_the_reviewed_minimums(self):
+        self.assertEqual([RD.guidance(n) for n in (149, 150, 349, 350)], ["Small sample", "Report", "Report", "Compare"])
+        self.assertEqual([RD.guidance(n, True) for n in (99, 100, 900)], ["Small sample", "Report", "Report"])
+
+    def test_renders_example_and_short_samples(self):
+        t, x = Path(tempfile.mkdtemp()), sample()
+        x["types"][-1].update(Pitches=6, Stabilized=np.nan, Low=np.nan, High=np.nan)
+        x["overall"].update(Stabilized=np.nan, Low=np.nan, High=np.nan)
+        render(x, t / "a.png", simulated=True)
+        self.assertGreater((t / "a.png").stat().st_size, 50000)
+
+    def test_smoothing_is_blank_without_support(self):
+        _, y = smooth(np.r_[np.repeat(np.arange(1, 11), 4), 60.0], np.full(41, 104.0))
+        self.assertAlmostEqual(y[4], 104)
+        self.assertTrue(np.isnan(y[40]))
+
+    def test_heatmap_support(self):
+        rng = np.random.default_rng(0)
+        n = 5000
+        d = pd.DataFrame({"PitchType": rng.choice(["Four-Seam", "Slider"], n, p=[.9, .1]), "PitcherHand": "R", "BatterHand": rng.choice(["R", "L"], n), "_Group": rng.integers(0, 60, n), "Player": rng.integers(0, 40, n),
+                          "PlateLocSide": rng.normal(0, .7, n), "PlateLocHeight": rng.normal(2.5, .7, n)}).assign(**{"Location+": 107.0})
+        self.assertEqual(figures.supported(d), ["Four-Seam"])  # about 250 sliders a side is not enough
+        _, _, m = figures.surface(d["PlateLocSide"], d["PlateLocHeight"], d["Location+"])
+        np.testing.assert_allclose(m[np.isfinite(m)], 107)
+        self.assertTrue(np.isfinite(m[60, 50]) and np.isnan(m[0, 0]))
+
+
 class WholeRun(unittest.TestCase):
+    def check_reports(self, t):
+        """Report grades are the reviewed Phase 2 grades, and reports stay outside the repository."""
+        with contextlib.redirect_stdout(io.StringIO()):
+            store = RD.scored(t / "d.xlsx", t / "p1", t / "r")
+        # Phase 2 used 50 draws and 20 splits here, so repeat its settings for an exact comparison
+        d = store["pitches"][store["pitches"]["Season"].eq(2026)]
+        g = RD.season_grades(d, 50, 20)
+        for kind, f in (("pitcher", "pitcher_grades_2026.csv"), ("type", "pitcher_and_pitch_type_grades_2026.csv")):
+            old = pd.read_csv(t / "p2" / "private" / f, encoding="utf-8-sig").set_index("Unit")
+            for c in ("Mean", "Stabilized", "StabilizedLow95", "StabilizedHigh95"):
+                np.testing.assert_allclose(g[kind].loc[old.index, c], old[c])
+        with contextlib.redirect_stdout(io.StringIO()):
+            args = ["--data", str(t / "d.xlsx"), "--phase1", str(t / "p1")]
+            self.assertEqual(reports(args + ["--out", str(t / "r"), "--team", "Top"]), 0)
+            with self.assertRaises(SystemExit):
+                reports(args + ["--out", str(NOTEBOOK.parent / "r"), "--team", "Top"])
+        made = list((t / "r").glob("*_Location_Report_2026.png"))
+        self.assertGreater(len(made), 3)
+        player = RD.find_pitcher(d, " ".join(reversed(d["Pitcher"].iloc[0].split(", "))))
+        self.assertEqual(player, RD.find_pitcher(d, d["Pitcher"].iloc[0]))
+        x = RD.pitcher_summary(store, player, 2026)
+        self.assertEqual(sum(r["Pitches"] for r in x["types"]), x["overall"]["Pitches"])
+        self.assertEqual(x["name"], " ".join(reversed(d["Pitcher"].iloc[0].split(", "))))
+        with self.assertRaises(SystemExit):
+            RD.find_pitcher(d, "Nobody Here")
+
     def test_reuses_saved_results_and_protects_players(self):
         t = Path(tempfile.mkdtemp())
         raw = simulate(24, 5).assign(HomeTeam="H", AwayTeam="A", Level="L", League="CCBL")
@@ -139,7 +198,8 @@ class WholeRun(unittest.TestCase):
         text = "".join(p.read_text(encoding="utf-8") for p in share.glob("validation_summary.*"))
         for secret in ("hurler", "game-uid", "pitch-uid", "batterson"):
             self.assertNotIn(secret, text.lower())
-        self.assertTrue((share / "location_heatmaps.png").exists() and (share / "reliability_curves.png").exists())
+        self.assertTrue((share / "reliability_curves.png").exists())
+        self.check_reports(t)
         self.assertIn("Hurler", (t / "p2" / "private" / "pitcher_grades_2026.csv").read_text(encoding="utf-8-sig"))
         self.assertEqual(json.loads((share / "validation_summary.json").read_text(encoding="utf-8"))["Fingerprints"]["Pitch-level models fitted in this run"], 0)
         # results that do not belong to this data are refused

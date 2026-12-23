@@ -3,7 +3,7 @@ import sys
 import types
 from pathlib import Path
 
-NOTEBOOK = Path(__file__).resolve().parents[2] / "Location+_v2.ipynb"
+NOTEBOOK = Path(__file__).resolve().parents[1] / "Location+_v2.ipynb"
 STAND_IN = False
 try:
     import xgboost  # noqa: F401

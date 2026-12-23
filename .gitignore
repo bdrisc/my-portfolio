@@ -20,4 +20,12 @@ hitter_tool_grading/.ipynb_checkpoints/
 *.xls
 *.pkl
 /ccbl_location_plus_runs/
+/location_plus_audit/
+/phase1_model*/
+/phase2_*/
+/venv*/
+/.venv*/
+ccbl_location_plus/**/private/
+*_Location_Report_*.png
+*_grades_20*.csv
 ccbl_location_plus/**/__pycache__/

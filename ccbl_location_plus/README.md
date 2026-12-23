@@ -1,32 +1,98 @@
 # CCBL Location+
 
-A revision of the [original Location+ notebook](../Location%2B_v2.ipynb), which is unchanged. Phase 1 corrects the data, targets and evaluation. Phase 2 validates the result. Neither changes the algorithms, hyperparameters or score formula.
+Brendan Driscoll | Baseball Operations & Analytics
 
-**Status: Phase 1 is approved. Phase 2 is awaiting independent review.**
+I built Location+ to answer a simple question: how good was the location of that pitch? Zone rate treats a fastball down the middle on 0 and 2 the same as one on 3 and 0, and it treats a slider just off the plate the same as one in the dirt. I wanted a grade that accounts for the situation and can be used on individual pitchers and pitch types.
 
-- [Phase 1 methodology and results](PHASE1_METHODOLOGY.md)
-- [Phase 2 validation plan](PHASE2_VALIDATION.md)
-- Raw TrackMan data, identifiers and predictions are private and are never written inside this repository.
+It is designed to sit next to my [CCBL Stuff+ model](https://github.com/bdrisc/ccbl-stuff-plus). Stuff+ grades the pitch itself through velocity, movement and release without considering where it ended up. Location+ grades where it ended up. Looking at both helps separate a pitcher with good stuff and poor locations from one who locates well with ordinary stuff.
 
-| File | Purpose |
+## How it works
+
+The data are CCBL TrackMan pitches from the 2025 and 2026 seasons. After cleaning, 109,552 pitches from 400 games were eligible.
+
+I use two estimates of the run value of each pitch. The first knows only the context: pitch type, count, pitcher and batter hand, season and ballpark. The second knows the same context plus the location. The difference between them is how much the location helped or hurt the pitcher.
+
+**A score of 100 means the location helped as much as the average pitch in the same context.** Higher is better for the pitcher, and 15 points is one standard deviation for a single pitch. Season grades sit much closer to 100 because good and bad pitches average out.
+
+![Average Location+ by pitch location](docs/figures/location_heatmaps.png)
+
+*Average Location+ by pitch location in 2026. Areas without enough pitches are left blank.*
+
+## Validation
+
+My first version had problems that I found when I audited it. Some of the run values had been built using the same games I was testing on, repeated and shifted rows had slipped into the data, and some plate appearances were pieced together incorrectly. I fixed those issues without changing the algorithm or its settings, then tested it in two ways. The first holds out entire games. The second trains only on 2025 and scores 2026.
+
+| Model | Held out games R² | 2026 R² |
+|---|---:|---:|
+| Context only | -.002 | -.003 |
+| Simple location model | .031 | .031 |
+| **Location+** | **.062** | **.060** |
+
+An R² of .06 looks small, but the result of a single pitch is mostly noise. Adding location reduced the squared error by 6.3% in both tests. The improvement was largest in hitter's counts and smallest on 0 and 2.
+
+I also checked whether the predicted run values matched what happened. A slope of 1 is ideal, and the model came in at 1.06 on held out games and 1.03 in 2026. It is less precise on 0 and 1 and 0 and 2 counts.
+
+![Calibration of predicted run value](docs/figures/calibration.png)
+
+I looked at 2026 during earlier work, so I consider it a forward check and not an untouched test.
+
+## How many pitches are needed
+
+Reliability describes how closely a pitcher's grade in one half of his games matches the other half. It is .47 among the 269 pitchers with at least 50 pitches in 2026 and .80 among those with at least 300.
+
+![Reliability by number of pitches](docs/figures/reliability_curves.png)
+
+| Sample | How I use the grade |
 |---|---|
-| `reconcile.py` | Columns, games, seasons, duplicates, pitch labels |
-| `plate_appearances.py` | Event definitions, count sequences, plate appearance checks |
-| `references.py` | Event weights and train-only count references |
-| `models.py` | The five original configurations and train-only scaling |
-| `evaluate.py` | Metrics, one-change-at-a-time comparisons, game bootstrap |
-| `pipeline.py` | The full local run |
-| `validation/` | Phase 2: subgroups, reliability, command metrics, later performance, figures |
-| `audit.py` | Reviewed audit of the original notebook, and the privacy check on shared output |
-| `tests/`, `synthetic.py` | Tests on made-up data |
+| Pitcher, under 150 pitches | Small sample, no conclusion |
+| Pitcher, 150 to 349 | Report it with its range |
+| Pitcher, 350 or more | Compare or rank pitchers |
+| Pitch type, 100 or more | Report it with its range |
 
-From the repository root, with Python 3.13:
+There is not enough data to rank individual pitch types. These cutoffs are estimates from one summer and have wide ranges of their own. The number needed to reach a reliability of .70, for example, could be anywhere from about 180 to 790 pitches.
 
-```text
+## Compared with other location metrics
+
+| Metric | Reliability | Correlation with Location+ |
+|---|---:|---:|
+| **Location+** | **.47** | |
+| Waste% | .42 | -.70 |
+| Zone% | .36 | .76 |
+| Chase% | .21 | -.52 |
+| Heart% | .11 | .62 |
+| Edge% | .04 | .51 |
+
+Location+ had the highest reliability of the group, but its range overlaps with Waste% and Zone%, so I would not call it clearly better. What it adds is one number that considers the count, pitch type and matchup.
+
+## Using it
+
+The report generator creates a one page summary for a pitcher with his overall and pitch type grades, grades adjusted for sample size, 95% ranges, pitch locations and how his locations held up during outings. The example below uses a made up pitcher.
+
+![Sample Location+ report](examples/sample_pitcher_report.png)
+
+For scouting, the grades can point to a pitcher whose results and locations do not match, or show which pitch he locates best. For player development, they can show which pitch needs work, or whether locations slip later in an outing. They are a starting point for video and conversation, not a final evaluation.
+
+## Limitations
+
+* TrackMan records where the pitch went and not where the catcher set up. Location+ measures the quality of the location, not whether the pitcher hit his spot.
+* Most pitchers are close to average. Even with 300 or more pitches, only 16% were clearly above or below 100.
+* It describes the pitches that were thrown. It is not a projection of future performance.
+* The strike zone does not change with the height of the hitter.
+* Park and pitch type labels come from the TrackMan files, and some errors may remain.
+
+## Technical details
+
+* [Methodology](docs/METHODOLOGY.md): audit findings, data rules, run values and model comparisons
+* [Validation](docs/VALIDATION.md): methods and complete results
+* [Workflow](docs/WORKFLOW.md): code layout and commands
+* [Original notebook](Location%2B_v2.ipynb): the first version, kept for reference with its outputs cleared
+
+TrackMan data, individual predictions and real pitcher reports are private and are not included. The tests and the sample report run without them:
+
+```bash
 python -m pip install -r ccbl_location_plus/requirements.txt
 python -m unittest discover -s ccbl_location_plus/tests -t .
-python -m ccbl_location_plus --data "<workbook.xlsx>" --saved-workbook "<LocationPlus_v2.xlsx>" --out "<folder outside the repository>"
-python -m ccbl_location_plus.validation --data "<workbook.xlsx>" --phase1 "<that folder>" --out "<another new folder>"
+python -m ccbl_location_plus.reports --example sample_report.png
 ```
 
-`share/` receives aggregates that passed the identifier scan. `private/` receives everything else. Running again with the same `--out` reuses finished fits and the frozen folds. The second command fits no pitch-level model. Editing any `.py` file directly in this folder makes the next Phase 1 run refit everything; files under `validation/` do not.
+This is an independent project and is not affiliated with the Cape Cod Baseball League or TrackMan.

@@ -5,6 +5,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from scipy.ndimage import gaussian_filter
 
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -57,25 +58,60 @@ def metric_comparison(rel, ahead, path):
     save(fig, path)
 
 
-def heatmaps(d, panels, path, minimum=30):
-    """Mean Location+ of real pitches in half-foot-ish cells; cells under `minimum` pitches stay blank."""
-    xs, zs = np.linspace(-2, 2, 17), np.linspace(0, 5, 21)
-    fig, axes = plt.subplots(1, len(panels), figsize=(3.1 * len(panels), 4.3), sharey=True, squeeze=False)
-    for ax, (title, mask) in zip(axes[0], panels):
-        p = d[mask]
-        k, _, _ = np.histogram2d(p["PlateLocSide"], p["PlateLocHeight"], bins=[xs, zs])
-        s, _, _ = np.histogram2d(p["PlateLocSide"], p["PlateLocHeight"], bins=[xs, zs], weights=p["Score"])
-        with np.errstate(invalid="ignore", divide="ignore"):
-            m = np.where(k >= minimum, s / k, np.nan)
-        im = ax.pcolormesh(xs, zs, m.T, cmap=DIVERGING, norm=TwoSlopeNorm(100, 70, 130), edgecolors="white", linewidth=.6)
-        ax.add_patch(plt.Rectangle((-.83, 1.5), 1.66, 2, fill=False, ec=INK, lw=1.4))
-        ax.set(title=f"{title}\n{len(p):,} pitches", xlabel="PlateLocSide (ft)", aspect="equal", xlim=(-2, 2), ylim=(0, 5))
-        ax.tick_params(length=0)
-    axes[0][0].set_ylabel("PlateLocHeight (ft)")
-    bar = fig.colorbar(im, ax=axes[0].tolist(), fraction=.018, pad=.02, extend="both")
-    bar.set_label("Mean Location+ (higher is better for the pitcher)")
+def surface(x, z, v, bandwidth=.17, step=.05, minimum=40):
+    """Kernel-smoothed mean of v. Cells backed by fewer than `minimum` effective pitches are left blank."""
+    xs, zs = np.arange(-2.5, 2.5 + step, step), np.arange(-.5, 5.5 + step, step)
+    s = bandwidth / step
+    k = np.histogram2d(z, x, bins=[zs, xs])[0]
+    t = np.histogram2d(z, x, bins=[zs, xs], weights=v)[0]
+    n = gaussian_filter(k, s)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        effective = n ** 2 / (gaussian_filter(k, s / np.sqrt(2)) / (4 * np.pi * s ** 2))
+        m = np.where(effective >= minimum, gaussian_filter(t, s) / n, np.nan)
+    return xs, zs, m
+
+
+def plate(ax):
+    ax.add_patch(plt.Rectangle((-.83, 1.5), 1.66, 2, fill=False, ec=INK, lw=1.5, zorder=4))
+    ax.add_patch(plt.Polygon([(-.71, .22), (.71, .22), (.71, .1), (0, -.08), (-.71, .1)], fc="white", ec=MUTED, lw=1, zorder=4))
+    ax.set(aspect="equal", xlim=(2.05, -2.05), ylim=(-.2, 4.9), xticks=[], yticks=[])  # x reversed: catcher's view
+    for side in ax.spines.values():
+        side.set_visible(False)
+
+
+def supported(d, types=4, pitches=1000, games=30, pitchers=5):
+    """The most common pitch types, right-handed pitchers, where BOTH batter sides have enough data."""
+    d = d[d["PitcherHand"].eq("R")]
+    ok = lambda p: len(p) >= pitches and p["_Group"].nunique() >= games and p["Player"].nunique() >= pitchers
+    keep = [t for t in d["PitchType"].value_counts().index if all(ok(d[d["PitchType"].eq(t) & d["BatterHand"].eq(h)]) for h in "RL")]
+    return keep[:types]
+
+
+def heatmaps(d, path):
+    """League-average Location+ by location. Returns the pitch types shown."""
+    types = supported(d)
+    if not types:
+        return []
+    d = d[d["PitcherHand"].eq("R")]
+    fig, axes = plt.subplots(2, len(types), figsize=(2.75 * len(types) + 1, 7), squeeze=False, gridspec_kw={"wspace": .04, "hspace": .12})
+    for col, t in enumerate(types):
+        for row, (hand, name) in enumerate((("R", "right-handed batters"), ("L", "left-handed batters"))):
+            ax, p = axes[row][col], d[d["PitchType"].eq(t) & d["BatterHand"].eq(hand)]
+            xs, zs, m = surface(p["PlateLocSide"], p["PlateLocHeight"], p["Location+"])
+            im = ax.pcolormesh(xs, zs, m, cmap=DIVERGING, norm=TwoSlopeNorm(100, 75, 125), shading="flat", rasterized=True)
+            plate(ax)
+            ax.set_title(f"{len(p):,} pitches", loc="center", fontsize=9, fontweight="normal", color=MUTED, pad=3)
+            if row == 0:
+                ax.text(.5, 1.09, t, ha="center", transform=ax.transAxes, fontsize=13, fontweight="bold", color=INK)
+            if col == 0:
+                ax.set_ylabel(f"vs {name}", fontsize=11, color=INK)
+    bar = fig.colorbar(im, ax=axes.ravel().tolist(), fraction=.022, pad=.02, extend="both", ticks=[80, 90, 100, 110, 120])
+    bar.set_label("Average Location+")
     bar.outline.set_visible(False)
+    fig.suptitle("Where pitches grade well: right-handed pitchers, 2026", x=.125, y=1.0, ha="left", fontsize=14, fontweight="bold")
+    fig.text(.125, .035, "Catcher's view. Blue is better for the pitcher, orange is worse.\nBlank areas had too few pitches to grade.", fontsize=9.5, color=MUTED)
     save(fig, path)
+    return types
 
 
 def calibration(tables, path):
