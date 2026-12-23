@@ -14,3 +14,10 @@ hitter_tool_grading/.ipynb_checkpoints/
 
 /data/htg_2027_lock/
 /data/htg_2027_inputs/
+
+# CCBL Location+: private TrackMan data and run outputs
+*.xlsx
+*.xls
+*.pkl
+/ccbl_location_plus_runs/
+ccbl_location_plus/**/__pycache__/

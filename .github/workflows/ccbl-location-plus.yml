@@ -1,0 +1,20 @@
+name: CCBL Location+ tests
+on:
+  push:
+    paths: ['ccbl_location_plus/**', 'Location+_v2.ipynb', '.github/workflows/ccbl-location-plus.yml']
+  pull_request:
+    paths: ['ccbl_location_plus/**', 'Location+_v2.ipynb', '.github/workflows/ccbl-location-plus.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: ccbl_location_plus/requirements.txt
+      - run: python -m pip install -r ccbl_location_plus/requirements.txt
+      - run: python -m unittest discover -s ccbl_location_plus/tests -t . -v
