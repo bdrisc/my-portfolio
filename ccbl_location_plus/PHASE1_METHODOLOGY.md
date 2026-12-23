@@ -14,7 +14,7 @@ Source: the sanitized real-data audit of December 2026 (114,410 rows, workbook S
 | Season sources disagreed on 17,604 rows | At least 30 rows had a bare number read as a 1970 date; the local run separates the rest | Only valid dates count as evidence |
 | Run values did not add up in 351 plate appearances | 255 also had a broken count sequence | Rebuilt if confirmed, otherwise excluded |
 
-**The missing pitch.** The saved run has 111,432 pitches and the current workbook gives 111,431. The saved count table differs by exactly one 2025 plate appearance, worth one out (-0.1675 runs), that passed through 0-0 and 1-0. The current workbook has one 2025 ball in play with no result, ending its plate appearance. The likely explanation is that this pitch's `PlayResult` was `Out` in the saved run and is blank or Undefined now. The local run checks this directly.
+**The missing pitch.** The saved run has 111,432 pitches and the current workbook gives 111,431. The difference is one 2025 pitch that ended a plate appearance with an out and no longer has a terminal event. Its `PitchCall`, `PlayResult`, `KorBB` and count are unchanged, so an earlier guess that `PlayResult` had been edited was wrong. The remaining candidates are a changed `OutsOnPlay` or a changed plate appearance position. The Phase 2 report shows the pitch's current state.
 
 ## Data rules
 
@@ -82,7 +82,23 @@ Intervals resample whole games 2,000 times with both models' errors paired. They
 
 - **Higher is better for the pitcher.**
 - **100** means the location helped as much as the average training pitch, given pitch type, count, hands, season and park.
-- The mean and SD come from training pitches only. They use the models' predictions on those same pitches, so the SD may be slightly wide and scores slightly compressed.
+- The mean and SD come from training pitches only. They use the models' predictions on those same pitches, which could have compressed held-out scores. It did not: held-out SDs were 14.7 to 15.5 against a training SD of 15.
+
+## Results
+
+Actual XGBoost, 109,552 eligible pitches, 400 games. All required checks passed; the largest baseline difference from the saved notebook was 0.0010, in the shape model's forward R2.
+
+| Model | Grouped CV RMSE | Grouped CV R2 | Forward 2026 RMSE | Forward 2026 R2 |
+|---|---:|---:|---:|---:|
+| Training mean | 0.21315 | 0.0000 | 0.21106 | 0.0000 |
+| Context only | 0.21333 | -0.0018 | 0.21137 | -0.0029 |
+| Polynomial location | 0.20983 | 0.0308 | 0.20776 | 0.0310 |
+| **Location XGBoost** | **0.20648** | **0.0616** | **0.20463** | **0.0600** |
+| Location + shape XGBoost | 0.20670 | 0.0596 | 0.20498 | 0.0568 |
+
+Removing the leak did not lower measured accuracy. R2 is lower than in the original mainly because 2025 weights change what is being predicted. Adding pitch shape made predictions slightly worse in both tests.
+
+All 20 hit batters also recorded as walks came with 3 balls, so all 20 were excluded.
 
 ## Limitations
 
