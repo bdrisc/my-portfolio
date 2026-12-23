@@ -73,17 +73,17 @@ def surface(x, z, v, bandwidth=.17, step=.05, minimum=40):
     return xs, zs, m
 
 
-def plate(ax, pitcher_view=False):
-    """Zone and home plate in feet. PlateLocSide is positive to the PITCHER's right, so only the catcher's view is reversed.
+def plate(ax, xlim=(-2.4, 2.4), ylim=(-.07, 4.25)):
+    """Zone and home plate in feet, from the pitcher's view: PlateLocSide is positive to the pitcher's right.
 
     The zone is the standardized one used in the validation, not an individual batter's. Home plate is 17 inches
-    wide with its front edge at ground level, where TrackMan measures the pitch. Its depth is foreshortened: the
-    point is farther away from the pitcher and nearer to the catcher.
+    wide with its front edge at ground level, where TrackMan measures the pitch. Its depth is foreshortened and
+    its point is away from the pitcher.
     """
     ax.add_patch(plt.Rectangle((-HALF_WIDTH, BOTTOM), 2 * HALF_WIDTH, TOP - BOTTOM, fill=False, ec=INK, lw=1.5, zorder=4))
-    half, away = 8.5 / 12, 1 if pitcher_view else -1
-    ax.add_patch(plt.Polygon([(-half, 0), (half, 0), (half, .15 * away), (0, .3 * away), (-half, .15 * away)], fc="white", ec=MUTED, lw=1.1, zorder=2))
-    ax.set(aspect="equal", xlim=(-2.4, 2.4) if pitcher_view else (2.05, -2.05), ylim=(-.07, 4.25) if pitcher_view else (-.4, 4.9), xticks=[], yticks=[])
+    half = 8.5 / 12
+    ax.add_patch(plt.Polygon([(-half, 0), (half, 0), (half, .15), (0, .3), (-half, .15)], fc="white", ec=MUTED, lw=1.1, zorder=2))
+    ax.set(aspect="equal", xlim=xlim, ylim=ylim, xticks=[], yticks=[])
     for side in ax.spines.values():
         side.set_visible(False)
 
@@ -108,7 +108,7 @@ def heatmaps(d, path):
             ax, p = axes[row][col], d[d["PitchType"].eq(t) & d["BatterHand"].eq(hand)]
             xs, zs, m = surface(p["PlateLocSide"], p["PlateLocHeight"], p["Location+"])
             im = ax.pcolormesh(xs, zs, m, cmap=DIVERGING, norm=TwoSlopeNorm(100, 75, 125), shading="flat", rasterized=True)
-            plate(ax)
+            plate(ax, (-2.05, 2.05), (-.1, 4.9))
             ax.set_title(f"{len(p):,} pitches", loc="center", fontsize=9, fontweight="normal", color=MUTED, pad=3)
             if row == 0:
                 ax.text(.5, 1.09, t, ha="center", transform=ax.transAxes, fontsize=13, fontweight="bold", color=INK)
@@ -118,7 +118,7 @@ def heatmaps(d, path):
     bar.set_label("Average Location+")
     bar.outline.set_visible(False)
     fig.suptitle("Where pitches grade well: right-handed pitchers, 2026", x=.125, y=1.0, ha="left", fontsize=14, fontweight="bold")
-    fig.text(.125, .035, "Catcher's view. Blue is better for the pitcher, orange is worse.\nBlank areas had too few pitches to grade.", fontsize=9.5, color=MUTED)
+    fig.text(.125, .035, "Pitcher's view. Blue is better for the pitcher, orange is worse.\nBlank areas had too few pitches to grade.", fontsize=9.5, color=MUTED)
     save(fig, path)
     return types
 

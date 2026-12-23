@@ -32,14 +32,15 @@ Steps 2 and 3 never fit a pitch model. Repeating step 1 with the same `--out` re
 
 ## Reading the report
 
-* **Pitcher's view.** TrackMan's `PlateLocSide` is positive to the pitcher's right, so the report plots it as recorded. I confirmed this in the CCBL data: sliders from right-handed pitchers to right-handed hitters cluster on the negative side, away from the hitter. The generator prints a warning if a workbook looks reversed.
+* **Pitcher's view.** TrackMan's `PlateLocSide` is positive to the pitcher's right, so the report plots it as recorded. `PlateLocHeight` is measured up from the ground, and both are in feet at the front of home plate. I confirmed this in the CCBL data: sliders from right-handed pitchers to right-handed hitters cluster on the negative side, away from the hitter. The generator prints a warning if a workbook looks reversed.
 * **Strike zone.** Every plot uses the same standardized zone, 0.83 ft to each side of center and 1.5 to 3.5 ft high. The width is the 17 inch plate plus one ball radius per side. It is the zone used in the validation and is not adjusted for the hitter's height.
 * **Scale.** A foot is the same length in both directions, and every plot has the same limits: 2.4 ft to each side and up to 4.25 ft high. A triangle on the edge marks a pitch beyond the plot. Those pitches still count in every grade.
 * **Home plate.** It is drawn 17 inches wide with its front edge at ground level, where TrackMan measures the pitch, and its point away from the pitcher. Its depth is foreshortened.
-* **Trend lines.** Points are single pitches. The line is a smoothed average by pitch number across all outings, left blank where too few pitches support it.
-* **Sample.** Pitchers need 150 pitches to report a grade and 350 to compare. Pitch types need 100 to report. The overall guidance is printed when the report is made.
+* **Trend lines.** Points are single pitches. Every outing in the season is combined by pitch number, and the line is a smoothed average of those pitches. It does not show one outing. It is left blank where too few pitches support it.
+* **Sample.** Pitchers need 150 pitches to report a grade and 350 to compare. Pitch types need 100 to report, and there is not enough data to rank them. The overall guidance is printed when the report is made.
+* **Colors.** Pitch types use the same colors as my CCBL Stuff+ reports. The orange to blue scale in the location plots is only for Location+.
 
-League heatmaps use the catcher's view and say so.
+League heatmaps use the same view, zone and scale.
 
 ## Private and shared output
 

@@ -19,7 +19,7 @@ from ccbl_location_plus import pipeline
 from ccbl_location_plus.reports import data as RD
 from ccbl_location_plus.reports.__main__ import main as reports
 from ccbl_location_plus.reports.example import sample
-from ccbl_location_plus.reports.figure import edges, render, smooth
+from ccbl_location_plus.reports.figure import COLORS, OTHER, edges, render, smooth
 from ccbl_location_plus.synthetic import simulate
 from ccbl_location_plus.validation import run as V
 from ccbl_location_plus.validation import figures
@@ -143,11 +143,9 @@ class Reports(unittest.TestCase):
         self.assertGreater((t / "a.png").stat().st_size, 50000)
 
     def test_pitchers_view_zone_and_plate(self):
-        fig, (a, b) = plt.subplots(1, 2)
-        figures.plate(a, pitcher_view=True)
-        figures.plate(b)
+        fig, a = plt.subplots()
+        figures.plate(a)
         self.assertLess(*a.get_xlim())  # positive PlateLocSide, the pitcher's right, is drawn on the right
-        self.assertGreater(*b.get_xlim())
         zone, home = a.patches
         self.assertEqual([round(v, 3) for v in (*zone.get_xy(), zone.get_width(), zone.get_height())], [-.83, 1.5, 1.66, 2.0])
         self.assertAlmostEqual(np.ptp(home.get_xy()[:, 0]) * 12, 17)
@@ -155,6 +153,10 @@ class Reports(unittest.TestCase):
         self.assertEqual(home.get_xy()[home.get_xy()[:, 1].argmax(), 0], 0)
         self.assertEqual(a.get_aspect(), 1)
         plt.close(fig)
+
+    def test_pitch_colors_match_stuff_plus(self):
+        want = {"Four-Seam": "#D7191C", "Two-Seam": "#FDAE61", "Sinker": "#F28E2B", "Cutter": "#8B1A1A", "Slider": "#F1C40F", "Curveball": "#6EC5E9", "ChangeUp": "#2CA25F", "Splitter": "#1B9E9A"}
+        self.assertEqual((COLORS, OTHER), (want, "#7F8C8D"))
 
     def test_pitches_beyond_the_plot_are_marked_not_dropped(self):
         x = pd.DataFrame({"PlateLocSide": [0, -3, 4, 1, 0], "PlateLocHeight": [2, 2, 2, 6, -1], "Location+": [1., 2, 3, 4, 5]})

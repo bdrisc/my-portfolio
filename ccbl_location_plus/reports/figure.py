@@ -4,12 +4,16 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import patheffects
 from matplotlib.colors import TwoSlopeNorm
+from matplotlib.transforms import ScaledTranslation
 
 from ..validation.figures import DIVERGING, GRID, INK, MUTED, plate
 
 MAROON, PANEL = "#7a0019", "#f5f5f5"
-COLORS = {"Four-Seam": "#0b3c5d", "Two-Seam": "#2e7d9a", "Sinker": "#1f7a5c", "Cutter": "#b5651d", "Slider": "#e74c3c", "Curveball": "#8e44ad", "ChangeUp": "#d9a400", "Splitter": "#4a5a6a", "Knuckleball": "#6d4c41"}
+# The CCBL Stuff+ colors. They are never used for grades, which have their own orange to blue scale.
+COLORS = {"Four-Seam": "#D7191C", "Two-Seam": "#FDAE61", "Sinker": "#F28E2B", "Cutter": "#8B1A1A", "Slider": "#F1C40F", "Curveball": "#6EC5E9", "ChangeUp": "#2CA25F", "Splitter": "#1B9E9A"}
+OTHER = "#7F8C8D"
 LABELS = {"ChangeUp": "Changeup"}
 FONTS = ["Arial", "Liberation Sans", "Inter", "DejaVu Sans"]
 MIN_SHOWN, MAX_ROWS = 10, 5
@@ -74,15 +78,15 @@ def render(s, path, logos=(None, None), simulated=False):
         ax = fig.add_axes([.032, Y(top + .06 + table), .936, table / height])
         ax.set(xlim=(0, 1), ylim=(rows, 0))
         ax.axis("off")
-        cols = [("Pitch", .115), ("Total", .27), ("Location+", .405), ("Stabilized", .55), ("95% Range", .705), ("Sample", .885)]
+        cols = [("Pitch", .1), ("Total", .3), ("Location+", .5), ("Stabilized", .7), ("95% Range", .9)]
         ax.add_patch(plt.Rectangle((0, 0), 1, 1, color=MAROON, lw=0))
         for c, x in cols:
             ax.text(x, .52, c, ha="center", va="center", color="white", weight="bold", size=12.5)
         for i, t in enumerate(s["types"], 1):
             ax.add_patch(plt.Rectangle((0, i + .03), 1, .97, color=PANEL, lw=0))
-            ax.add_patch(plt.Rectangle((0, i + .03), .006, .97, color=COLORS.get(t["Pitch"], MUTED), lw=0))
-            for (_, x), v in zip(cols, (LABELS.get(t["Pitch"], t["Pitch"]), t["Pitches"], f"{t['Mean']:.1f}", grade(t["Stabilized"]), interval(t), GUIDE[t["Guidance"]])):
-                ax.text(x, i + .52, v, ha="center", va="center", size=11.5, color=MUTED if v in ("Not enough pitches", "n/a", "Small sample") else INK)
+            ax.add_patch(plt.Rectangle((0, i + .03), .008, .97, color=COLORS.get(t["Pitch"], OTHER), lw=0))
+            for (_, x), v in zip(cols, (LABELS.get(t["Pitch"], t["Pitch"]), t["Pitches"], f"{t['Mean']:.1f}", grade(t["Stabilized"]), interval(t))):
+                ax.text(x, i + .52, v, ha="center", va="center", size=11.5, color=MUTED if v in ("Not enough pitches", "n/a") else INK)
 
         base = top + table + gap
         text(.135, base - .33, "Pitch Locations", size=14.5, weight="bold", color=MAROON)
@@ -92,16 +96,17 @@ def render(s, path, logos=(None, None), simulated=False):
         p = s["pitches"]
         most = int(p["PitchNumber"].max())
         for i, t in enumerate(shown):
-            x, color, y0 = p[p["PitchType"].eq(t["Pitch"])], COLORS.get(t["Pitch"], MUTED), base + i * row
+            x, color, y0 = p[p["PitchType"].eq(t["Pitch"])], COLORS.get(t["Pitch"], OTHER), base + i * row
             ax = fig.add_axes([.022, Y(y0 + row - .03), .225, (row - .05) / height])
-            plate(ax, pitcher_view=True)
+            plate(ax)
             for side, height_, value, marker in edges(x, ax.get_xlim(), ax.get_ylim()):
                 dots = ax.scatter(side, height_, c=value, cmap=DIVERGING, norm=norm, s=36 if marker == "o" else 26, marker=marker, lw=.65, edgecolor="#3a3a3a", zorder=3, clip_on=False)
             ax = fig.add_axes([.285, Y(y0 + row - .2), .683, (row - .56) / height])
-            ax.set_title(LABELS.get(t["Pitch"], t["Pitch"]), color=color, loc="left", size=12, weight="bold", pad=4)
-            ax.scatter(x["PitchNumber"], x["Location+"].clip(50, 150), s=11, color=color, alpha=.24, lw=0)
+            ax.annotate(LABELS.get(t["Pitch"], t["Pitch"]), (0, 1), (15, 5), xycoords="axes fraction", textcoords="offset points", size=12, weight="bold", color=INK)
+            ax.plot([0], [1], marker="s", ms=8.5, color=color, transform=ax.transAxes + ScaledTranslation(5 / 72, 9.5 / 72, fig.dpi_scale_trans), clip_on=False)
+            ax.scatter(x["PitchNumber"], x["Location+"].clip(50, 150), s=13, color=color, alpha=.5, lw=0)
             at, line = smooth(x["PitchNumber"].to_numpy(float), x["Location+"].to_numpy(float))
-            ax.plot(at, line, color=color, lw=2.8, solid_capstyle="round")
+            ax.plot(at, line, color=color, lw=2.8, solid_capstyle="round", path_effects=[patheffects.Stroke(linewidth=4, foreground="#4a4a4a"), patheffects.Normal()])
             ax.axhline(100, color=MUTED, lw=1, ls=(0, (4, 3)), zorder=1)
             ax.set(xlim=(0, most + 1), ylim=(50, 150), yticks=[50, 100, 150])
             ax.set_ylabel("Location+", size=9.5, color=MUTED)
@@ -114,7 +119,8 @@ def render(s, path, logos=(None, None), simulated=False):
                 ax.set_xlabel("Pitch # in outing", size=10, color=MUTED)
         end = base + n * row
         if n:
-            ax = fig.add_axes([.052, Y(end + .17), .165, .09 / height])
+            ax = fig.add_axes([.052, Y(end + .245), .165, .09 / height])
+            text(.1345, end + .085, "Location+", size=9, color=MUTED)
             bar = fig.colorbar(dots, cax=ax, orientation="horizontal", ticks=[70, 100, 130])
             bar.outline.set_visible(False)
             bar.ax.tick_params(length=0, labelsize=8.5, colors=MUTED, pad=2)

@@ -4,7 +4,7 @@ Brendan Driscoll | Baseball Operations & Analytics
 
 I built Location+ to answer a simple question: how good was the location of that pitch? Zone rate treats a fastball down the middle on 0 and 2 the same as one on 3 and 0, and it treats a slider just off the plate the same as one in the dirt. I wanted a grade that accounts for the situation and can be used on individual pitchers and pitch types.
 
-It is designed to sit next to my [CCBL Stuff+ model](https://github.com/bdrisc/ccbl-stuff-plus). Stuff+ grades the pitch itself through velocity, movement and release without considering where it ended up. Location+ grades where it ended up. Looking at both helps separate a pitcher with good stuff and poor locations from one who locates well with ordinary stuff.
+It is designed to sit next to my [CCBL Stuff+ model](https://github.com/bdrisc/ccbl-stuff-plus). Stuff+ grades the pitch itself through velocity, movement and release without considering where it ended up. Location+ grades where it ended up. Looking at both helps separate a pitcher with good stuff and poor locations from one who locates well with ordinary stuff. Location+ describes the pitches that were thrown. It does not predict how a pitcher will perform in the future.
 
 ## How it works
 
@@ -16,7 +16,7 @@ I use two estimates of the run value of each pitch. The first knows only the con
 
 ![Average Location+ by pitch location](docs/figures/location_heatmaps.png)
 
-*Average Location+ by pitch location in 2026. Areas without enough pitches are left blank.*
+*Average Location+ by pitch location in 2026, from the pitcher's view. Areas without enough pitches are left blank.*
 
 ## Validation
 
@@ -66,9 +66,9 @@ Location+ had the highest reliability of the group, but its range overlaps with 
 
 ## Using it
 
-The report generator creates a one page summary for a pitcher with his overall and pitch type grades, grades adjusted for sample size, 95% ranges, pitch locations and how his locations held up during outings. The example below uses a made up pitcher.
+The report generator creates a one page summary for a pitcher with his overall and pitch type grades, grades adjusted for sample size, 95% ranges, pitch locations and trends by pitch count. The example below uses a made up pitcher.
 
-The stabilized grade pulls small samples toward the league average, and the 95% range applies to that grade. Pitch locations are shown from the pitcher's view and colored by Location+, with blue better and orange worse. The box is a standardized strike zone, not the zone of each hitter.
+The stabilized grade pulls small samples toward the league average, and the 95% range applies to that grade. Pitch locations are shown from the pitcher's view and colored by Location+, with blue better and orange worse. The box is a standardized strike zone, 0.83 ft to each side of center and 1.5 to 3.5 ft high, not the zone of each hitter. The trend charts combine every outing by pitch number and smooth the result, so a line shows the usual pattern and not one game.
 
 ![Sample Location+ report](examples/sample_pitcher_report.png)
 
@@ -78,7 +78,6 @@ For scouting, the grades can point to a pitcher whose results and locations do n
 
 * TrackMan records where the pitch went and not where the catcher set up. Location+ measures the quality of the location, not whether the pitcher hit his spot.
 * Most pitchers are close to average. Even with 300 or more pitches, only 16% were clearly above or below 100.
-* It describes the pitches that were thrown. It is not a projection of future performance.
 * The strike zone does not change with the height of the hitter.
 * Park and pitch type labels come from the TrackMan files, and some errors may remain.
 

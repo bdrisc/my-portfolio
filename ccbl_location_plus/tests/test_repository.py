@@ -14,7 +14,7 @@ class Repository(unittest.TestCase):
     def test_links_resolve(self):
         for doc in [FOLDER.parent / "README.md", *FOLDER.rglob("*.md")]:
             for link in re.findall(r"\]\(([^)#]+)\)", doc.read_text(encoding="utf-8")):
-                if not link.startswith("http") and (doc.parent != FOLDER.parent or FOLDER.name in link):
+                if not link.startswith("http"):
                     self.assertTrue((doc.parent / unquote(link)).exists(), f"{doc.name}: {link}")
 
     def test_original_notebook_has_no_saved_output(self):
