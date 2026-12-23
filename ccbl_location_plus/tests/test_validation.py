@@ -7,6 +7,10 @@ import unittest
 import warnings
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -15,7 +19,7 @@ from ccbl_location_plus import pipeline
 from ccbl_location_plus.reports import data as RD
 from ccbl_location_plus.reports.__main__ import main as reports
 from ccbl_location_plus.reports.example import sample
-from ccbl_location_plus.reports.figure import render, smooth
+from ccbl_location_plus.reports.figure import edges, render, smooth
 from ccbl_location_plus.synthetic import simulate
 from ccbl_location_plus.validation import run as V
 from ccbl_location_plus.validation import figures
@@ -137,6 +141,30 @@ class Reports(unittest.TestCase):
         x["overall"].update(Stabilized=np.nan, Low=np.nan, High=np.nan)
         render(x, t / "a.png", simulated=True)
         self.assertGreater((t / "a.png").stat().st_size, 50000)
+
+    def test_pitchers_view_zone_and_plate(self):
+        fig, (a, b) = plt.subplots(1, 2)
+        figures.plate(a, pitcher_view=True)
+        figures.plate(b)
+        self.assertLess(*a.get_xlim())  # positive PlateLocSide, the pitcher's right, is drawn on the right
+        self.assertGreater(*b.get_xlim())
+        zone, home = a.patches
+        self.assertEqual([round(v, 3) for v in (*zone.get_xy(), zone.get_width(), zone.get_height())], [-.83, 1.5, 1.66, 2.0])
+        self.assertAlmostEqual(np.ptp(home.get_xy()[:, 0]) * 12, 17)
+        self.assertEqual(home.get_xy()[:, 1].min(), 0)  # front edge nearest the pitcher, point farther away
+        self.assertEqual(home.get_xy()[home.get_xy()[:, 1].argmax(), 0], 0)
+        self.assertEqual(a.get_aspect(), 1)
+        plt.close(fig)
+
+    def test_pitches_beyond_the_plot_are_marked_not_dropped(self):
+        x = pd.DataFrame({"PlateLocSide": [0, -3, 4, 1, 0], "PlateLocHeight": [2, 2, 2, 6, -1], "Location+": [1., 2, 3, 4, 5]})
+        got = {m: list(v) for _, _, v, m in edges(x, (-2.4, 2.4), (-.07, 4.25))}
+        self.assertEqual(got, {"o": [1], "<": [2], ">": [3], "^": [4], "v": [5]})
+
+    def test_reversed_coordinates_are_noticed(self):
+        d = pd.DataFrame({"PitchType": "Slider", "PitcherHand": ["R", "L"] * 400, "PlateLocSide": [-.4, .4] * 400})
+        self.assertFalse(RD.orientation_problem(d))
+        self.assertTrue(RD.orientation_problem(d.assign(PlateLocSide=-d["PlateLocSide"])))
 
     def test_smoothing_is_blank_without_support(self):
         _, y = smooth(np.r_[np.repeat(np.arange(1, 11), 4), 60.0], np.full(41, 104.0))

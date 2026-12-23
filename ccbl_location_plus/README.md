@@ -68,6 +68,8 @@ Location+ had the highest reliability of the group, but its range overlaps with 
 
 The report generator creates a one page summary for a pitcher with his overall and pitch type grades, grades adjusted for sample size, 95% ranges, pitch locations and how his locations held up during outings. The example below uses a made up pitcher.
 
+The stabilized grade pulls small samples toward the league average, and the 95% range applies to that grade. Pitch locations are shown from the pitcher's view and colored by Location+, with blue better and orange worse. The box is a standardized strike zone, not the zone of each hitter.
+
 ![Sample Location+ report](examples/sample_pitcher_report.png)
 
 For scouting, the grades can point to a pitcher whose results and locations do not match, or show which pitch he locates best. For player development, they can show which pitch needs work, or whether locations slip later in an outing. They are a starting point for video and conversation, not a final evaluation.

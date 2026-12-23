@@ -66,6 +66,12 @@ def scored(data, phase1, out):
     return result
 
 
+def orientation_problem(d):
+    """PlateLocSide must be positive to the pitcher's right, so right-handers' sliders land left of left-handers'."""
+    side = d[d["PitchType"].eq("Slider")].groupby("PitcherHand")["PlateLocSide"].agg(["mean", "size"]).reindex(["R", "L"])
+    return bool((side["size"] >= 300).all() and side.loc["R", "mean"] > side.loc["L", "mean"] + .1)
+
+
 def find_pitcher(d, name):
     """Accepts "First Last" or "Last, First"."""
     want = {clean(name), clean(", ".join(reversed(name.rsplit(" ", 1))))}

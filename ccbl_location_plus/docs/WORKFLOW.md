@@ -30,6 +30,17 @@ The first report run prepares every grade and saves it in the reports folder. La
 
 Steps 2 and 3 never fit a pitch model. Repeating step 1 with the same `--out` reuses finished fits only while the `.py` files directly in `ccbl_location_plus/` are unchanged. The final reorganization changed one of them, so repeating step 1 on an older folder would refit the models. There is no need to do that: steps 2 and 3 read the saved predictions.
 
+## Reading the report
+
+* **Pitcher's view.** TrackMan's `PlateLocSide` is positive to the pitcher's right, so the report plots it as recorded. I confirmed this in the CCBL data: sliders from right-handed pitchers to right-handed hitters cluster on the negative side, away from the hitter. The generator prints a warning if a workbook looks reversed.
+* **Strike zone.** Every plot uses the same standardized zone, 0.83 ft to each side of center and 1.5 to 3.5 ft high. The width is the 17 inch plate plus one ball radius per side. It is the zone used in the validation and is not adjusted for the hitter's height.
+* **Scale.** A foot is the same length in both directions, and every plot has the same limits: 2.4 ft to each side and up to 4.25 ft high. A triangle on the edge marks a pitch beyond the plot. Those pitches still count in every grade.
+* **Home plate.** It is drawn 17 inches wide with its front edge at ground level, where TrackMan measures the pitch, and its point away from the pitcher. Its depth is foreshortened.
+* **Trend lines.** Points are single pitches. The line is a smoothed average by pitch number across all outings, left blank where too few pitches support it.
+* **Sample.** Pitchers need 150 pitches to report a grade and 350 to compare. Pitch types need 100 to report. The overall guidance is printed when the report is made.
+
+League heatmaps use the catcher's view and say so.
+
 ## Private and shared output
 
 `share/` receives aggregates that passed the identifier scan. `private/` receives everything else. The scan reads text, not pictures, so look at any figure before publishing it. Reports name real players and always stay private.

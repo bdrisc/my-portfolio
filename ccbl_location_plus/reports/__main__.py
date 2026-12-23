@@ -22,7 +22,7 @@ def main(argv=None):
     p.add_argument("--heatmaps", action="store_true", help="league heatmaps only; no player is identified")
     p.add_argument("--example", metavar="FILE", help="write the simulated example and stop")
     o = p.parse_args(argv)
-    from .figure import render
+    from .figure import GUIDE, render
     if o.example:
         from .example import sample
         render(sample(), o.example, simulated=True)
@@ -35,9 +35,11 @@ def main(argv=None):
     for f in filter(None, (o.data, o.logo_left, o.logo_right)):
         if not Path(f).is_file():
             raise SystemExit(f"File not found: {f}")
-    from .data import find_pitcher, pitcher_summary, scored
+    from .data import find_pitcher, orientation_problem, pitcher_summary, scored
     store = scored(o.data, o.phase1, out)
     d = store["pitches"]
+    if orientation_problem(d):
+        print("WARNING: slider locations suggest PlateLocSide is reversed in this workbook. Check the view before using the plots.")
     if o.heatmaps:
         from ..validation.figures import heatmaps
         shown = heatmaps(d[d["Season"].eq(2026)], out / "location_heatmaps.png")
@@ -58,7 +60,7 @@ def main(argv=None):
         x = pitcher_summary(store, player, o.season)
         path = out / f"{re.sub(r'[^A-Za-z0-9]+', '_', x['name']).strip('_')}_Location_Report_{o.season}.png"
         render(x, path, (o.logo_left, o.logo_right))
-        print(path)
+        print(f"{path}\n  {x['overall']['Pitches']:,} pitches in {x['games']} outings. Overall grade: {GUIDE[x['overall']['Guidance']].lower()}")
     print("These reports name real players. Keep them private.")
     return 0
 

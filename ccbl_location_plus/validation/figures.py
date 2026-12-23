@@ -7,6 +7,8 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from scipy.ndimage import gaussian_filter
 
+from .data import BOTTOM, HALF_WIDTH, TOP
+
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 DIVERGING = LinearSegmentedColormap.from_list("d", ["#c2500f", ORANGE, "#fbd5c0", "#efefef", "#b6d5f8", BLUE, "#0f4a96"])
@@ -71,10 +73,17 @@ def surface(x, z, v, bandwidth=.17, step=.05, minimum=40):
     return xs, zs, m
 
 
-def plate(ax):
-    ax.add_patch(plt.Rectangle((-.83, 1.5), 1.66, 2, fill=False, ec=INK, lw=1.5, zorder=4))
-    ax.add_patch(plt.Polygon([(-.71, .22), (.71, .22), (.71, .1), (0, -.08), (-.71, .1)], fc="white", ec=MUTED, lw=1, zorder=4))
-    ax.set(aspect="equal", xlim=(2.05, -2.05), ylim=(-.2, 4.9), xticks=[], yticks=[])  # x reversed: catcher's view
+def plate(ax, pitcher_view=False):
+    """Zone and home plate in feet. PlateLocSide is positive to the PITCHER's right, so only the catcher's view is reversed.
+
+    The zone is the standardized one used in the validation, not an individual batter's. Home plate is 17 inches
+    wide with its front edge at ground level, where TrackMan measures the pitch. Its depth is foreshortened: the
+    point is farther away from the pitcher and nearer to the catcher.
+    """
+    ax.add_patch(plt.Rectangle((-HALF_WIDTH, BOTTOM), 2 * HALF_WIDTH, TOP - BOTTOM, fill=False, ec=INK, lw=1.5, zorder=4))
+    half, away = 8.5 / 12, 1 if pitcher_view else -1
+    ax.add_patch(plt.Polygon([(-half, 0), (half, 0), (half, .15 * away), (0, .3 * away), (-half, .15 * away)], fc="white", ec=MUTED, lw=1.1, zorder=2))
+    ax.set(aspect="equal", xlim=(-2.4, 2.4) if pitcher_view else (2.05, -2.05), ylim=(-.07, 4.25) if pitcher_view else (-.4, 4.9), xticks=[], yticks=[])
     for side in ax.spines.values():
         side.set_visible(False)
 

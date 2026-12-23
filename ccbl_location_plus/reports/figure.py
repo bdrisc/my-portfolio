@@ -24,6 +24,16 @@ def smooth(x, y, bandwidth=5.0, minimum=5.0):
     return at, np.where(n >= minimum, (w @ y) / w.sum(1), np.nan)
 
 
+def edges(x, xlim, ylim, inset=.06):
+    """Split pitches into those inside the plot and those beyond it, which become triangles on the nearest edge."""
+    a, b, v = (x[c].to_numpy(float) for c in ("PlateLocSide", "PlateLocHeight", "Location+"))
+    over = {"<": xlim[0] - a, ">": a - xlim[1], "v": ylim[0] - b, "^": b - ylim[1]}
+    side = np.array(list(over))[np.argmax(list(over.values()), axis=0)]
+    side[np.max(list(over.values()), axis=0) <= 0] = "o"
+    a, b = a.clip(xlim[0] + inset * (side != "o"), xlim[1] - inset * (side != "o")), b.clip(ylim[0] + inset * (side != "o"), ylim[1] - inset * (side != "o"))
+    return [(a[side == m], b[side == m], v[side == m], m) for m in "o<>v^" if (side == m).any()]
+
+
 def interval(r):
     return "Not enough pitches" if np.isnan(r["Low"]) else f"{r['Low']:.1f} to {r['High']:.1f}"
 
@@ -35,7 +45,7 @@ def grade(v):
 def render(s, path, logos=(None, None), simulated=False):
     shown = [t for t in s["types"] if t["Pitches"] >= MIN_SHOWN][:MAX_ROWS]
     n, rows = len(shown), len(s["types"]) + 1
-    top, table, gap, row, foot = 2.55, .42 * rows, .8, 2.2, .95
+    top, table, gap, row, foot = 1.98, .35 * rows, .62, 2.0, .47
     height = top + table + gap + row * n + foot
     with plt.rc_context({"font.family": "sans-serif", "font.sans-serif": FONTS}):
         fig = plt.figure(figsize=(11.6, height), facecolor="white")
@@ -45,26 +55,23 @@ def render(s, path, logos=(None, None), simulated=False):
         fig.add_artist(plt.Rectangle((0, Y(.09)), 1, .09 / height, color=MAROON, transform=fig.transFigure))
         for x, logo in zip((.02, .88), logos):
             if logo:
-                ax = fig.add_axes([x, Y(1.16), .1, 1.0 / height])
+                ax = fig.add_axes([x, Y(.985), .1, .86 / height])
                 ax.imshow(plt.imread(logo))
                 ax.axis("off")
-        text(.5, .47, f"{s['name']} Location+ Report", size=25, weight="bold", color=MAROON)
-        text(.5, .9, f"{s['dates'][0]} to {s['dates'][1]}", size=14.5, weight="bold", color=MAROON)
+        text(.5, .4, f"{s['name']} Location+ Report", size=25, weight="bold", color=MAROON)
+        text(.5, .77, f"{s['dates'][0]} to {s['dates'][1]}", size=14.5, weight="bold", color=MAROON)
         o = s["overall"]
-        cards = [("Location+", f"{o['Mean']:.1f}", "100 is average"), ("Stabilized", grade(o["Stabilized"]), "adjusted for sample size"), ("95% Range", interval(o), "of the stabilized grade"), ("Pitches", f"{o['Pitches']:,}", f"{s['games']} outing{'s' if s['games'] != 1 else ''}  |  {GUIDE[o['Guidance']]}")]
-        for i, (a, b, c) in enumerate(cards):
-            x = .032 + i * .2365
-            ax = fig.add_axes([x, Y(2.2), .2265, .98 / height])
+        cards = [("Location+", f"{o['Mean']:.1f}"), ("Stabilized", grade(o["Stabilized"])), ("95% Range", interval(o)), ("Pitches", f"{o['Pitches']:,}")]
+        for i, (a, b) in enumerate(cards):
+            ax = fig.add_axes([.032 + i * .2365, Y(1.68), .2265, .64 / height])
             ax.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[], facecolor=MAROON if i == 0 else PANEL)
             for e in ax.spines.values():
                 e.set_visible(False)
-            light = "white" if i == 0 else INK
-            ax.text(.5, .84, a.upper(), ha="center", va="center", size=9.5, weight="bold", color="white" if i == 0 else MAROON)
-            ax.text(.5, .5, b, ha="center", va="center", size=24 if len(b) < 9 else 17 if len(b) < 17 else 12.5, weight="bold", color=light)
-            ax.text(.5, .15, c, ha="center", va="center", size=9, color="#f0d5da" if i == 0 else MUTED)
+            ax.text(.5, .8, a.upper(), ha="center", va="center", size=9.5, weight="bold", color="white" if i == 0 else MAROON)
+            ax.text(.5, .36, b, ha="center", va="center", size=23 if len(b) < 9 else 17 if len(b) < 17 else 12.5, weight="bold", color="white" if i == 0 else INK)
 
         text(.5, top - .1, "Pitch Arsenal Summary", size=14.5, weight="bold", color=MAROON)
-        ax = fig.add_axes([.032, Y(top + .12 + table), .936, table / height])
+        ax = fig.add_axes([.032, Y(top + .06 + table), .936, table / height])
         ax.set(xlim=(0, 1), ylim=(rows, 0))
         ax.axis("off")
         cols = [("Pitch", .115), ("Total", .27), ("Location+", .405), ("Stabilized", .55), ("95% Range", .705), ("Sample", .885)]
@@ -78,19 +85,19 @@ def render(s, path, logos=(None, None), simulated=False):
                 ax.text(x, i + .52, v, ha="center", va="center", size=11.5, color=MUTED if v in ("Not enough pitches", "n/a", "Small sample") else INK)
 
         base = top + table + gap
-        text(.135, base - .42, "Pitch Locations", size=14.5, weight="bold", color=MAROON)
-        text(.62, base - .42, "Location+ Throughout Outing", size=14.5, weight="bold", color=MAROON)
+        text(.135, base - .33, "Pitch Locations", size=14.5, weight="bold", color=MAROON)
+        text(.62, base - .33, "Location+ Throughout Outing", size=14.5, weight="bold", color=MAROON)
+        text(.135, base - .1, "Pitcher's View", size=9.5, color=MUTED)
         norm = TwoSlopeNorm(100, 70, 130)
         p = s["pitches"]
         most = int(p["PitchNumber"].max())
         for i, t in enumerate(shown):
             x, color, y0 = p[p["PitchType"].eq(t["Pitch"])], COLORS.get(t["Pitch"], MUTED), base + i * row
-            ax = fig.add_axes([.022, Y(y0 + row - .06), .225, (row - .08) / height])
-            inside = x["PlateLocSide"].abs().le(1.98) & x["PlateLocHeight"].between(-.12, 4.82)
-            seen = x[inside]
-            dots = ax.scatter(seen["PlateLocSide"], seen["PlateLocHeight"], c=seen["Location+"], cmap=DIVERGING, norm=norm, s=20, lw=.35, edgecolor="#8c8c8c", zorder=3)
-            plate(ax)
-            ax = fig.add_axes([.285, Y(y0 + row - .32), .683, (row - .62) / height])
+            ax = fig.add_axes([.022, Y(y0 + row - .03), .225, (row - .05) / height])
+            plate(ax, pitcher_view=True)
+            for side, height_, value, marker in edges(x, ax.get_xlim(), ax.get_ylim()):
+                dots = ax.scatter(side, height_, c=value, cmap=DIVERGING, norm=norm, s=36 if marker == "o" else 26, marker=marker, lw=.65, edgecolor="#3a3a3a", zorder=3, clip_on=False)
+            ax = fig.add_axes([.285, Y(y0 + row - .2), .683, (row - .56) / height])
             ax.set_title(LABELS.get(t["Pitch"], t["Pitch"]), color=color, loc="left", size=12, weight="bold", pad=4)
             ax.scatter(x["PitchNumber"], x["Location+"].clip(50, 150), s=11, color=color, alpha=.24, lw=0)
             at, line = smooth(x["PitchNumber"].to_numpy(float), x["Location+"].to_numpy(float))
@@ -107,13 +114,11 @@ def render(s, path, logos=(None, None), simulated=False):
                 ax.set_xlabel("Pitch # in outing", size=10, color=MUTED)
         end = base + n * row
         if n:
-            ax = fig.add_axes([.052, Y(end + .13), .165, .1 / height])
+            ax = fig.add_axes([.052, Y(end + .17), .165, .09 / height])
             bar = fig.colorbar(dots, cax=ax, orientation="horizontal", ticks=[70, 100, 130])
             bar.outline.set_visible(False)
             bar.ax.tick_params(length=0, labelsize=8.5, colors=MUTED, pad=2)
-        note = "Catcher's view. 100 is average for the pitch type, count, hands, season and park. Lines are smoothed across outings; points are single pitches.\nStabilized grades move toward the league average when the sample is small. Location+ grades where pitches went, not where they were aimed."
-        fig.text(.285, Y(end + .47), note, size=8.6, color=MUTED, va="center", linespacing=1.5)
         if simulated:
-            fig.text(.985, Y(.24), "SIMULATED EXAMPLE, NOT A REAL PLAYER", ha="right", va="center", size=8.5, weight="bold", color=MUTED)
+            fig.text(.985, Y(.2), "SIMULATED EXAMPLE, NOT A REAL PLAYER", ha="right", va="center", size=8.5, weight="bold", color=MUTED)
         fig.savefig(path, dpi=150, facecolor="white")
         plt.close(fig)
